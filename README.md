@@ -4,9 +4,16 @@
 
 RELAY is a fault-tolerant **Digital Workflow Execution Protocol** delivered initially as a responsive Website and Progressive Web App (PWA). It coordinates human participants, applications, APIs, external services, and bounded AI agents to complete complex digital outcomes—engineered around the assumption that failures **will** happen, and designed to keep completed work intact while making failures observable, verifiable, and recoverable.
 
-> **Current Repository Status (`CONFIRMED` — 2026-11-28):**  
-> **Documentation Foundation Complete (`32` specifications) | Application Implementation: `NOT STARTED`**  
-> Zero backend, frontend, database migration, or Solana program source code exists yet. Phase 0 technical stack decisions (`DEC-004`–`DEC-013`) must be approved in [`docs/decisions/DECISIONS_LOG.md`](./docs/decisions/DECISIONS_LOG.md) before implementation begins. See [`docs/status/CURRENT_STATE.md`](./docs/status/CURRENT_STATE.md).
+> **Current Repository Status (`CONFIRMED` — 2026-11-29):**  
+> **Documentation Foundation (`32` specs): `COMPLETE` | Public Landing Website (Next.js 16): `IMPLEMENTED` | Backend, Database, Auth & Solana Runtime: `NOT STARTED`**  
+> The public RELAY marketing website and interactive workflow previews live in `src/` (run locally with `npm install && npm run dev`). Backend, database migrations, authentication, and Solana runtime remain unbuilt until Phase 0 stack decisions (`DEC-004`, `DEC-005`, `DEC-007`–`DEC-013`) are approved in [`docs/decisions/DECISIONS_LOG.md`](./docs/decisions/DECISIONS_LOG.md). See [`docs/status/CURRENT_STATE.md`](./docs/status/CURRENT_STATE.md).
+
+### Running the Public Landing Site Locally
+```bash
+npm install
+npm run dev      # Development server at http://localhost:3000
+npm run typecheck && npm run lint && npm run build
+```
 
 ---
 

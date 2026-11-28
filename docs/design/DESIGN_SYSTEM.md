@@ -1,15 +1,25 @@
 # RELAY — Design System Specification
 
-> **Document Status:** `PROPOSED` (Semantic Token Architecture, Component System & Visual Standards) | `UNRESOLVED` (Final Brand Palette, Custom Typography & Logo Assets)  
-> **Repository Check (`CONFIRMED`):** No existing design system, CSS tokens, fonts, or visual brand assets existed in the repository as of 2026-11-28. Accordingly, this document establishes a **semantic design token architecture** and developer-infrastructure aesthetic principles without prematurely locking final marketing brand hex codes or font licenses.  
-> **Last Updated:** 2026-11-28  
+> **Document Status:** `CONFIRMED` (Public Website Visual Identity: Obsidian & Molten Solar Ember) | `PROPOSED` (Authenticated Console Semantic Token Architecture & Component System)  
+> **Repository Check (`CONFIRMED`):** Public website typography (`Anta`, `Plus Jakarta Sans`, `JetBrains Mono`), obsidian/molten-ember color tokens, logo mark (`public/icon.svg`), and responsive hero/section layout are implemented in `src/app/globals.css`, `src/app/layout.tsx`, and `src/components/*` as of 2026-11-29. Authenticated console dual-theme tokens remain `PROPOSED` ahead of Phase 2.  
+> **Last Updated:** 2026-11-29  
 > **Owner:** Product Design & Frontend Architecture
 
 ---
 
-## 1. Visual Identity & Aesthetic Direction (`PROPOSED`)
+## 1. Visual Identity & Aesthetic Direction (`CONFIRMED` — Public Site / `PROPOSED` — Console)
 
-RELAY must look and feel like a **polished, trustworthy, modern developer infrastructure product**—comparable in clarity, restraint, and precision to systems-grade engineering consoles rather than consumer social apps or flashy crypto dashboards.
+RELAY must look and feel like a **polished, trustworthy, modern AI & workflow infrastructure product**—comparable in clarity, restraint, and precision to systems-grade engineering platforms, never a flashy crypto, Web3, or blockchain dashboard.
+
+### Public Website Visual Palette & Typography (`CONFIRMED`)
+- **Canvas & Surfaces:** Pure Obsidian `#000000` canvas, `#080706` / `#0A0806` elevated dark cards, warm ember hairline borders (`rgba(255, 150, 70, 0.16–0.28)`), and frosted ember-glass controls (`rgba(220, 110, 40, 0.16)` / `rgba(255, 150, 70, 0.20)`).
+- **Molten Solar Ember Accents:** Primary luminous amber `#FF9646`, deep molten ember `#DC6E28` / `#C9440C`, warm gold highlight `#FAD53E`, and crisp white `#FFFFFF` primary pills with `#030103` dark ink.
+- **Brand Mark (`public/icon.svg`):** Round white circular emblem with a clean four-point sparkle cut-out.
+- **Typography:**
+  - **Display (`--font-anta`):** `Anta` (weight `400`) — rounded futuristic geometric display font used for hero lockup, navigation wordmark, section headings, and KPI figures.
+  - **UI & Body (`--font-sans`):** `Plus Jakarta Sans` — legible contemporary sans-serif for dense copy, labels, and interactive cards.
+  - **Technical & Telemetry (`--font-mono`):** `JetBrains Mono` — used for task keys, fencing tokens, JSON manifests, audit digests, and telemetry consoles.
+- **Non-Blockchain Framing Rule:** Public marketing copy, badges, iconography, and previews emphasize resilient multi-actor workflow orchestration (AI agents, people, and external APIs) without blockchain, wallet, or crypto terminology.
 
 ### Core Visual Principles
 1. **Clarity over decoration:** Dense operational information (task status, failure reason, side-effect warnings, approver deadlines) must be scannable in under 2 seconds.
@@ -28,7 +38,7 @@ RELAY must look and feel like a **polished, trustworthy, modern developer infras
 - **Surfaces:** `--surface-canvas` (page backdrop), `--surface-primary` (cards/panels), `--surface-elevated` (modals/popovers/selected nodes), `--surface-subtle` (table headers, code blocks, muted banners), `--surface-offline-bar` (high-visibility offline indicator).
 - **Text Hierarchy:** `--text-primary` (>= 7:1 preferred / >= 4.5:1 minimum against canvas), `--text-secondary` (>= 4.5:1), `--text-muted` (labels/timestamps, >= 4.5:1), `--text-inverse` (on primary buttons).
 - **Borders & Focus:** `--border-subtle` (hairline dividers), `--border-strong` (inputs/selected cards), `--focus-ring` (high-contrast 2px solid + 2px offset visible on all keyboard-focusable controls).
-- **Brand Accent (`UNRESOLVED` exact hue):** `--accent-primary`, `--accent-primary-hover`, `--accent-subtle-bg`.
+- **Brand Accent (`CONFIRMED` Public Site — Molten Solar Ember `#FF9646` / `#DC6E28` / `#FAD53E`):** `--accent-primary`, `--accent-primary-hover`, `--accent-subtle-bg`.
 
 ### 2.2 State-Machine Semantic Mapping (`PROPOSED`)
 
@@ -49,9 +59,10 @@ RELAY must look and feel like a **polished, trustworthy, modern developer infras
 
 ## 3. Typography, Spacing & Layout Grid (`PROPOSED`)
 
-### 3.1 Typography Scale (`UNRESOLVED` exact typeface — recommend geometric sans + crisp monospace)
-- **UI Sans Family (`--font-sans`):** Clean, legible sans-serif (system UI fallback stack ensured for fast LCP without layout shift).
-- **Monospace Family (`--font-mono`):** Mandatory for `workflow_id`, `task_key`, capability semver (`document.generate_pdf@1.2.0`), JSON schemas, SHA-256 digests, `correlation_id`, Solana signatures/PDAs (`P1`), and error codes. Apply `font-variant-numeric: tabular-nums` to all counts, latencies, timestamps, and spend figures so tables align cleanly.
+### 3.1 Typography Scale (`CONFIRMED` — `Anta` Display + `Plus Jakarta Sans` UI + `JetBrains Mono`)
+- **Display Family (`--font-anta`):** `Anta` (400) for hero lockup, navigation wordmark, major section headings, and KPI figures.
+- **UI Sans Family (`--font-sans`):** `Plus Jakarta Sans` with system UI fallback stack for crisp legibility and fast LCP without layout shift.
+- **Monospace Family (`--font-mono`):** `JetBrains Mono`, mandatory for `workflow_id`, `task_key`, capability semver (`document.generate_pdf@1.2.0`), JSON schemas, SHA-256 digests, `correlation_id`, Solana signatures/PDAs (`P1`), and error codes. Apply `font-variant-numeric: tabular-nums` to all counts, latencies, timestamps, and spend figures so tables align cleanly.
 - **Type Scale:** `12px` (metadata/badges), `14px` (dense operational UI/tables), `16px` (body/mobile inputs — avoids iOS Safari auto-zoom on input focus!), `20px` (section headings), `24px–32px` (page titles/marketing headers).
 
 ### 3.2 Spacing, Breakpoints & Touch Targets

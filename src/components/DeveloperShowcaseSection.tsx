@@ -9,15 +9,15 @@ type CodeTab = "manifest" | "sdk" | "guardrails";
 const CODE_SNIPPETS: Record<CodeTab, { label: string; file: string; code: string }> = {
   manifest: {
     label: "Workflow Manifest",
-    file: "kyc-provisioning.dag.json",
+    file: "client-onboarding.dag.json",
     code: `{
-  "workflow": "enterprise_kyc_provisioning",
+  "workflow": "enterprise_client_onboarding",
   "authoring_mode": "AI_ASSISTED",
   "requires_human_plan_approval": true,
   "tasks": [
     {
       "key": "extract_dossier",
-      "capability": "kyc.extract_ubo@1.4.0",
+      "capability": "docs.extract_entities@1.4.0",
       "side_effect_class": "NONE",
       "verification": ["json_schema", "deterministic_rules"],
       "retry_policy": { "max_attempts": 3, "backoff": "exponential_jitter" }
@@ -29,9 +29,9 @@ const CODE_SNIPPETS: Record<CodeTab, { label: string; file: string; code: string
       "timeout_policy": "ESCALATE"
     },
     {
-      "key": "provision_accounts",
+      "key": "provision_crm_billing",
       "depends_on": ["legal_signoff"],
-      "capability": "bank.provision@2.1.0",
+      "capability": "billing.provision@2.1.0",
       "side_effect_class": "NON_IDEMPOTENT_EXTERNAL",
       "auto_retry_on_ambiguous_timeout": false
     }
@@ -47,16 +47,16 @@ const relay = new RelayClient({ workspaceId: "ws_ops_prod" });
 
 // 1. Draft from plain-language intent (never auto-executes)
 const draft = await relay.workflows.plan({
-  objective: "Verify enterprise dossier, get legal signoff, provision IBAN",
+  objective: "Verify enterprise dossier, get legal signoff, provision CRM",
   idempotencyKey: crypto.randomUUID(),
 });
 
-// 2. Deterministic pre-flight validation (Kahn cycle + schema check)
+// 2. Deterministic pre-flight validation (cycle + schema check)
 const validated = await relay.workflows.validate(draft.workflowId, {
   expectedVersion: draft.version,
 });
 
-// 3. Explicit authenticated human approval stamps activation
+// 3. Explicit authenticated human approval starts execution
 const active = await relay.workflows.activate(validated.workflowId, {
   expectedVersion: validated.version,
   humanPlanApprovalAcknowledged: true,
@@ -71,7 +71,7 @@ const active = await relay.workflows.activate(validated.workflowId, {
   "credential_access": "SERVER_SIDE_PROXY_ONLY",
   "allowed_tools": [
     "docs.read_uploaded_pdf",
-    "registry.lookup_company"
+    "crm.lookup_account"
   ],
   "limits": {
     "max_iterations": 8,
@@ -89,22 +89,22 @@ const SAFETY_PILLS = [
   {
     icon: KeyRound,
     title: "Monotonic Fencing Tokens",
-    body: "Stale callbacks from crashed or paused Attempt #1 are rejected 409 so they can never overwrite Attempt #2.",
+    body: "Late callbacks from a crashed Attempt #1 are cleanly rejected so they can never overwrite Attempt #2.",
   },
   {
     icon: Lock,
     title: "Zero-Secret AI Proxy",
-    body: "OAuth refresh tokens stay KMS-encrypted server-side. Agents call allowlisted tools—never raw credentials.",
+    body: "OAuth refresh tokens stay encrypted server-side. Agents invoke allowlisted tools—never raw credentials.",
   },
   {
     icon: ShieldCheck,
     title: "No Blind Side-Effect Retries",
-    body: "Ambiguous timeouts on non-idempotent APIs halt safely instead of double-charging or double-publishing.",
+    body: "Ambiguous timeouts on non-idempotent APIs pause safely instead of double-charging or double-sending.",
   },
   {
     icon: Smartphone,
     title: "Honest Offline PWA",
-    body: "Draft workflows and view cached summaries offline—while blocking unverified offline approvals or fake sync.",
+    body: "Draft workflows and view synced summaries offline—while blocking unconfirmed offline approvals.",
   },
 ];
 
@@ -153,29 +153,29 @@ export function DeveloperShowcaseSection() {
       className="py-24 md:py-32 px-6 sm:px-8 max-w-7xl mx-auto"
     >
       <div className="dev-reveal max-w-3xl mb-14">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700 bg-slate-100 border border-slate-200 px-3 py-1 rounded-full">
-          <Code2 className="w-3.5 h-3.5 text-cyan-700" /> Developer-First Contracts
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-display uppercase tracking-widest text-orange-300 bg-orange-500/10 border border-orange-400/25 px-3.5 py-1 rounded-full">
+          <Code2 className="w-3.5 h-3.5" /> Developer-First Contracts
         </span>
-        <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-950 mt-4 leading-tight">
+        <h2 className="font-display text-3xl sm:text-5xl tracking-tight text-white mt-4 leading-tight">
           Explicit schemas, strict guardrails,{" "}
-          <span className="font-serif italic font-normal text-slate-600">zero magic black boxes.</span>
+          <span className="text-zinc-400">zero black boxes.</span>
         </h2>
-        <p className="text-slate-600 text-base mt-4 leading-relaxed">
+        <p className="text-zinc-400 text-base mt-4 leading-relaxed">
           Inspect how RELAY separates planning, deterministic validation, and least-privilege agent
-          execution with clean JSON and TypeScript contracts.
+          execution using clean JSON and TypeScript contracts.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
         {/* Left: Interactive Code Editor */}
-        <div className="dev-reveal lg:col-span-7 bg-[#0B0F17] text-slate-200 rounded-3xl border border-slate-800 shadow-2xl overflow-hidden flex flex-col">
+        <div className="dev-reveal lg:col-span-7 bg-[#090706] text-zinc-200 rounded-3xl border border-white/10 shadow-2xl overflow-hidden flex flex-col">
           {/* IDE Top Bar */}
-          <div className="px-4 sm:px-6 py-3.5 bg-[#101623] border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-3">
+          <div className="px-4 sm:px-6 py-3.5 bg-[#120D0A] border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#FAD53E]/80" />
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
-              <span className="ml-3 text-[11px] font-mono text-slate-400">
+              <span className="ml-3 text-[11px] font-mono text-zinc-400">
                 {CODE_SNIPPETS[activeTab].file}
               </span>
             </div>
@@ -186,10 +186,10 @@ export function DeveloperShowcaseSection() {
                   key={tab}
                   type="button"
                   onClick={() => setActiveTab(tab)}
-                  className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                  className={`px-3 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
                     activeTab === tab
-                      ? "bg-cyan-500/20 text-cyan-300 border border-cyan-400/30"
-                      : "text-slate-400 hover:text-white hover:bg-white/5"
+                      ? "bg-orange-500/20 text-amber-200 border border-orange-400/35"
+                      : "text-zinc-400 hover:text-white hover:bg-white/5"
                   }`}
                 >
                   {CODE_SNIPPETS[tab].label}
@@ -199,7 +199,7 @@ export function DeveloperShowcaseSection() {
                 type="button"
                 onClick={handleCopy}
                 aria-label="Copy code snippet"
-                className="ml-1 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                className="ml-1 p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
                 {copied ? (
                   <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -212,33 +212,33 @@ export function DeveloperShowcaseSection() {
 
           {/* Code Body */}
           <div className="p-5 sm:p-6 overflow-x-auto flex-1">
-            <pre className="font-mono text-xs leading-6 text-slate-200">
+            <pre className="font-mono text-xs leading-6 text-zinc-200">
               <code>{CODE_SNIPPETS[activeTab].code}</code>
             </pre>
           </div>
 
           {/* IDE Status Footer */}
-          <div className="px-6 py-3 bg-[#090D14] border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-500">
-            <span>Spec: PROPOSED /api/v1</span>
+          <div className="px-6 py-3 bg-black/70 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-zinc-500">
+            <span>Contract: /api/v1 (Proposed)</span>
             <span className="text-emerald-400">Schema Validated ✓</span>
           </div>
         </div>
 
-        {/* Right: 4 Protocol Safety Invariant Cards */}
+        {/* Right: 4 Safety Cards */}
         <div className="dev-reveal lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
           {SAFETY_PILLS.map((pill) => {
             const Icon = pill.icon;
             return (
               <div
                 key={pill.title}
-                className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-subtle-card hover:border-cyan-300/80 transition-all duration-200 flex items-start gap-4"
+                className="obsidian-surface rounded-2xl border border-white/10 p-5 hover:border-orange-400/35 transition-all duration-200 flex items-start gap-4"
               >
-                <div className="w-10 h-10 rounded-xl bg-slate-950 text-cyan-300 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-400/25 text-orange-300 flex items-center justify-center shrink-0">
                   <Icon className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-950">{pill.title}</h3>
-                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">{pill.body}</p>
+                  <h3 className="font-display text-sm text-white">{pill.title}</h3>
+                  <p className="text-xs text-zinc-400 mt-1 leading-relaxed">{pill.body}</p>
                 </div>
               </div>
             );

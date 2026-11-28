@@ -8,6 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed & Added — Obsidian & Molten Solar Ember Landing Redesign + Git Initialization (`2026-11-29`)
+- Initialized local Git repository on `main` (baseline commit `ee5c56e`).
+- Converted standalone `relay-hero.html` into React (`src/components/SolarHero.tsx` + proportional `894×541` CSS stage in `src/app/globals.css`), preserving the CloudFront molten solar-ring glow plate, 4-second loop video (`0.8s` fade-in on first frame, reduced-motion guard), `~1.9s` Web Animations entrance, ember-glass mobile dropdown, and interactive walkthrough/login modal.
+- Unified all 10 landing-page sections under the Obsidian (`#000000`) + Molten Solar Ember (`#FF9646`, `#DC6E28`, `#FAD53E`) + `Anta` / `Plus Jakarta Sans` / `JetBrains Mono` visual system with zero blockchain, Web3, wallet, or crypto marketing framing:
+  - Added interactive `WorkspacePreviewSection` (`#preview`) with live sidebar tabs and clickable `Legal Compliance Sign-Off` approval flow.
+  - Restyled and refined `LogoMarqueeStrip`, `BentoSection` (removed unverified compliance badge in favor of verified architectural guarantees), `FailureRecoverySimulator`, `ArchitectureJourney`, `CoreCapabilitiesSection`, `DeveloperShowcaseSection`, `FaqAndCtaSection`, and `MasterFooter`.
+  - Updated `public/icon.svg` (white four-point sparkle cut-out emblem on obsidian) and `public/manifest.webmanifest`; removed obsolete `src/components/HeroSection.tsx`.
+- Verified `npm run typecheck`, `npm run lint`, and `npm run build` (`exit 0`), and updated `DESIGN_SYSTEM.md`, `DECISIONS_LOG.md` (`DEC-006`), `CURRENT_STATE.md`, and `README.md`.
+
 ### Added — Next.js Public Landing Web Application (`2026-11-28`)
 - Scaffolded Next.js 16.4.6 (App Router, React 19, TypeScript) with Tailwind CSS v4, `gsap` (`ScrollTrigger`, `@gsap/react`), `lucide-react`, and Google Fonts (`Plus Jakarta Sans`, `Playfair Display`, `JetBrains Mono`).
 - Built faithful landing page sections from the approved RELAY design (`HeroSection` with interactive embedded dashboard mockup, `BentoSection` with spotlight glow & interactive bundle/proof previews, `CoreCapabilitiesSection` with GSAP counters, and Kresna-style `MasterFooter` with GSAP watermark parallax & newsletter signup).

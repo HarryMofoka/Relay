@@ -1,19 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Playfair_Display, JetBrains_Mono } from "next/font/google";
+import { Anta, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
+const anta = Anta({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
-  variable: "--font-plus-jakarta",
+  weight: "400",
+  variable: "--font-anta",
   display: "swap",
 });
 
-const playfair = Playfair_Display({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-playfair",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plus-jakarta",
   display: "swap",
 });
 
@@ -25,9 +24,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "RELAY — Coordinate AI, People & APIs",
+  title: "RELAY — Fault-Tolerant Digital Workflow Execution",
   description:
-    "Turn natural language objectives into verified execution. RELAY breaks outcomes into resilient dependencies, coordinates human and AI executors, recovers from failures, and guarantees results.",
+    "Coordinate AI, people & APIs with resilient workflows. Turn plain-language objectives into verified execution that preserves completed work and recovers from failure.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: "/icon.svg",
@@ -35,7 +34,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#05090E",
+  themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
 };
@@ -48,9 +47,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plusJakarta.variable} ${playfair.variable} ${jetbrainsMono.variable}`}
+      className={`${anta.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="bg-[#F8F9FA] text-slate-800 antialiased font-sans selection:bg-cyan-500/20 selection:text-cyan-900 overflow-x-hidden">
+      <body className="bg-black text-white antialiased font-sans selection:bg-orange-500/30 selection:text-amber-100 overflow-x-hidden">
         {children}
       </body>
     </html>

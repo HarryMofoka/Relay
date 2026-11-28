@@ -1,44 +1,43 @@
 "use client";
 
-import { Bot, Cpu, Database, Globe, Lock, ShieldCheck, Smartphone, Webhook } from "lucide-react";
+import { Bot, Cpu, Database, FileCheck2, Lock, ShieldCheck, Smartphone, Webhook } from "lucide-react";
 
 const ECOSYSTEM_ITEMS = [
-  { label: "Claude & OpenAI Agents", icon: Bot },
+  { label: "AI Models & Autonomous Agents", icon: Bot },
   { label: "MCP Tool Servers", icon: Cpu },
-  { label: "REST & Signed Webhooks", icon: Webhook },
+  { label: "REST APIs & Signed Webhooks", icon: Webhook },
   { label: "Human Approval Desks", icon: ShieldCheck },
-  { label: "Transactional PostgreSQL", icon: Database },
-  { label: "KMS Credential Proxy", icon: Lock },
-  { label: "Installable Web & PWA", icon: Smartphone },
-  { label: "Optional Solana Anchors", icon: Globe },
+  { label: "ACID State Persistence", icon: Database },
+  { label: "Server-Side Secret Vault", icon: Lock },
+  { label: "Responsive Web & PWA", icon: Smartphone },
+  { label: "Tamper-Evident Audit Logs", icon: FileCheck2 },
 ];
 
 export function LogoMarqueeStrip() {
   return (
     <section
       aria-label="Supported execution layers"
-      className="w-full bg-white border-b border-slate-200/80 py-6 overflow-hidden relative"
+      className="w-full bg-black border-y border-white/10 py-6 overflow-hidden relative"
     >
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 mb-3 text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">
-          One Fault-Tolerant Coordination Layer Across Every Executor
+      <div className="max-w-7xl mx-auto px-6 sm:px-8 mb-3.5 text-center">
+        <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-zinc-500">
+          One Resilient Coordination Layer Across Every Team, Tool &amp; Agent
         </p>
       </div>
 
       <div className="relative flex overflow-hidden">
-        {/* Soft fade masks */}
-        <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-24 bg-gradient-to-r from-white to-transparent z-10" />
-        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-24 bg-gradient-to-l from-white to-transparent z-10" />
+        <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-24 bg-gradient-to-r from-black to-transparent z-10" />
+        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-24 bg-gradient-to-l from-black to-transparent z-10" />
 
-        <div className="flex items-center gap-4 animate-marquee whitespace-nowrap will-change-transform">
+        <div className="flex items-center gap-3.5 animate-marquee whitespace-nowrap will-change-transform">
           {[...ECOSYSTEM_ITEMS, ...ECOSYSTEM_ITEMS].map((item, idx) => {
             const Icon = item.icon;
             return (
               <div
                 key={`${item.label}-${idx}`}
-                className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-50 border border-slate-200/80 text-slate-700 text-xs font-semibold shadow-2xs hover:border-cyan-300 hover:bg-cyan-50/40 transition-colors"
+                className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/[0.04] border border-white/10 text-zinc-300 text-xs font-medium hover:border-orange-400/40 hover:bg-orange-500/10 hover:text-white transition-colors"
               >
-                <Icon className="w-3.5 h-3.5 text-cyan-700 shrink-0" />
+                <Icon className="w-3.5 h-3.5 text-orange-400 shrink-0" />
                 <span>{item.label}</span>
               </div>
             );
