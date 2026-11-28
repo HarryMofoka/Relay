@@ -15,7 +15,7 @@
 | **Version Control (`.git`)** | Initialized locally on branch `main` (remote not yet configured) | `CONFIRMED` |
 | **Backend Control Plane & Workflow Engine** | No source files exist | `NOT IMPLEMENTED` |
 | **Database Schema & Migrations** | Logical schema specified in `DATABASE_SCHEMA.md`; zero migrations or DB instances exist | `NOT IMPLEMENTED` |
-| **Web Application & PWA Client** | Next.js 16.4.6 + Tailwind CSS v4 + Web Animations API + GSAP public landing site in unified Obsidian & Molten Solar Ember theme (`SolarHero`, `LogoMarqueeStrip`, `WorkspacePreviewSection`, `BentoSection`, `FailureRecoverySimulator`, `ArchitectureJourney`, `CoreCapabilitiesSection`, `DeveloperShowcaseSection`, `FaqAndCtaSection`, `MasterFooter`), `manifest.webmanifest`, `icon.svg`, and standalone `relay-hero.html` — verified via `typecheck`, `lint`, and `build` (`exit 0`); authenticated app views & Service Worker not yet built | `IMPLEMENTED` (Public Landing + Interactive Previews) / `NOT IMPLEMENTED` (Authenticated App & SW) |
+| **Web Application & PWA Client** | Next.js 16.4.6 + Tailwind CSS v4 + GSAP public landing site in Cinematic Obsidian & Liquid-Glass Monochrome (`CinematicHero` with full-viewport `1.25x` CloudFront video & GSAP mouse parallax, `FluidWorkflowDiagram`, `LiveRecoveryDiagram`, `SafetyFlowDiagrams`, `MinimalFaqAndCta`, monochrome `MasterFooter`), `manifest.webmanifest`, and `icon.svg` — verified via `typecheck`, `lint`, and `build` (`exit 0`); authenticated app views & Service Worker not yet built | `IMPLEMENTED` (Public Landing + Interactive Diagrams) / `NOT IMPLEMENTED` (Authenticated App & SW) |
 | **AI Planner & Agent Orchestrator** | Specifications completed; zero LLM adapters or agent runtimes exist | `NOT IMPLEMENTED` |
 | **Solana Custom Rust Program** | Conceptual spec completed; zero Rust crates, Program IDs, or Devnet/Mainnet deployments exist | `NOT IMPLEMENTED` |
 | **CI/CD & Infrastructure-as-Code** | Pipeline and environment topology specified; zero workflows or IaC files exist | `NOT IMPLEMENTED` |
@@ -26,7 +26,7 @@
 ## 2. Implemented Capabilities vs. Planned Capabilities
 
 ### Currently Present (`IMPLEMENTED`)
-- **Public Marketing Web Application (`src/`, `public/`, `relay-hero.html`):** Complete 10-section Next.js 16 landing experience (`SolarHero` converted from `relay-hero.html` + interactive Control Plane preview, Bento capability grid, live 5-node Failure Recovery Simulator, scroll-scrubbed How It Works journey, kinetic metrics, Developer API & SDK showcase, FAQ, CTA, and Master Footer) in the Obsidian & Molten Solar Ember visual system using plain everyday workflow language (zero blockchain or crypto-sounding terminology). Verified with `npm run typecheck`, `npm run lint`, and `npm run build` (`exit 0`).
+- **Public Marketing Web Application (`src/`, `public/`):** Minimalist cinematic Next.js 16 landing experience (`CinematicHero` + 4 fluid animated SVG diagrams across `FluidWorkflowDiagram`, `LiveRecoveryDiagram`, and `SafetyFlowDiagrams` + `MinimalFaqAndCta` + monochrome `MasterFooter`) in pure Obsidian & Liquid-Glass with plain everyday workflow language (zero blockchain or crypto-sounding terminology). Verified with `npm run typecheck`, `npm run lint`, and `npm run build` (`exit 0`).
 - **Documentation Foundation (`docs/`, `.ai/`, root):**
   - Product vision, requirements (`REQ-*`), 20 use cases (`UC-001`–`UC-020`), user journeys, and business strategy (`docs/product/*`).
   - System architecture, workflow engine state machines, AI orchestration, logical DB schema, proposed API contracts, PWA architecture, data flow, and Solana program spec (`docs/architecture/*`).
@@ -59,6 +59,6 @@ Before Phase 1 backend implementation may begin, project owners must:
 
 ## 4. Known Unresolved Gaps & Risks Requiring Attention
 
-- Authenticated console dual-theme tokens remain `PROPOSED` in [`DESIGN_SYSTEM.md`](../design/DESIGN_SYSTEM.md) (public website Obsidian & Molten Solar Ember palette, `Anta`/`Plus Jakarta Sans`/`JetBrains Mono` typography, and `public/icon.svg` mark are `CONFIRMED`).
+- Authenticated console dual-theme tokens remain `PROPOSED` in [`DESIGN_SYSTEM.md`](../design/DESIGN_SYSTEM.md) (public website Cinematic Obsidian & Liquid-Glass palette, `Inter`/`Instrument Serif`/`Barlow`/`Dirtyline`/`JetBrains Mono` typography, and `public/icon.svg` mark are `CONFIRMED`).
 - Formal legal review of POPIA Information Officer registration, Data Processing Agreements, and Terms of Service is required prior to external customer onboarding.
 - Solana program framework (`DEC-010`) remains `UNRESOLVED` (intentionally non-blocking until Phase 4).

@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed — Cinematic Liquid-Glass Redesign & Fluid SVG Workflow Diagrams (`2026-11-29`)
+- Redesigned the entire RELAY landing experience into the Cinematic Obsidian & Liquid-Glass aesthetic (`Instrument Serif`, `Barlow`, `Inter`, `Dirtyline`, `JetBrains Mono`, exact `.liquid-glass` specular border utility) while migrating only RELAY's plain-language writing content and removing dense text sections:
+  - **`src/components/CinematicHero.tsx`**: Full-viewport fixed CloudFront video (`scale-[1.08]`, `1.25x` playback speed) with GSAP `requestAnimationFrame` mouse parallax, fixed `.liquid-glass` header (`RELAY™`, 4 nav links, `START FREE`), centered `Inter` 2-line hero headline, white glow CTA pill, and `Lock` security statement.
+  - **`src/components/FluidWorkflowDiagram.tsx`**: Interactive 3-lane SVG Bezier coordination diagram (AI Agent + interactive Human Legal Sign-Off + Business API) with traveling light orbs.
+  - **`src/components/LiveRecoveryDiagram.tsx`**: Minimalist 5-step SVG recovery circuit with a live curved bypass arc rerouting into Backup Agent B on stall and a Safe Pause gate blocking duplicate one-time API retries.
+  - **`src/components/SafetyFlowDiagrams.tsx`**: Side-by-side Zero-Leak Credential Bridge SVG diagram and GSAP scroll-scrubbed 6-layer quality funnel, plus 4 monochrome kinetic counters.
+  - **`src/components/MinimalFaqAndCta.tsx`**: Concise liquid-glass FAQ accordion and early-access CTA card.
+  - **`src/components/MasterFooter.tsx`**: Preserved the exact footer layout and parallax watermark structure while recoloring exclusively to Obsidian & Liquid Silver monochrome.
+- Removed 9 superseded ember-theme components, verified zero blockchain/jargon hits across `src/` & `public/`, verified `npm run typecheck`, `npm run lint`, and `npm run build` (`exit 0`), and updated `DESIGN_SYSTEM.md`, `DECISIONS_LOG.md`, and `CURRENT_STATE.md`.
+
 ### Changed — Plain-Language Landing Copy & Zero Blockchain Terminology (`2026-11-29`)
 - Audited all 10 React landing sections and standalone `relay-hero.html` from a non-blockchain user perspective and replaced all crypto-sounding or protocol-heavy terms (`contracts`, `tokens`, `epoch`, `vault`, `pool`, `proof`, `signed`, `checksum`, `tamper-evident`, `append-only`, `DAG`, `ACID`, `idempotent`, `fencing`, `leases`, `off-chain`, `wallet`, `crypto.randomUUID()`) with clear everyday workflow language (`SDK & Docs`, `Stale-Result Protection`, `attempt #1/#2`, `Encrypted API Key Manager`, `Team, Agents & Tools`, `Six Independent Checks`, `APPROVED`, `ALL CHECKS OK`, `ONE-TIME WRITE`, `Duplicate-Safe`, `step-by-step workflow`).
 - Documented the public site plain-language copy standard in `docs/design/DESIGN_SYSTEM.md` and re-verified `npm run typecheck`, `npm run lint`, and `npm run build` (`exit 0`).

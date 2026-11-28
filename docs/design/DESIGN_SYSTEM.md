@@ -1,7 +1,7 @@
 # RELAY — Design System Specification
 
-> **Document Status:** `CONFIRMED` (Public Website Visual Identity: Obsidian & Molten Solar Ember) | `PROPOSED` (Authenticated Console Semantic Token Architecture & Component System)  
-> **Repository Check (`CONFIRMED`):** Public website typography (`Anta`, `Plus Jakarta Sans`, `JetBrains Mono`), obsidian/molten-ember color tokens, logo mark (`public/icon.svg`), and responsive hero/section layout are implemented in `src/app/globals.css`, `src/app/layout.tsx`, and `src/components/*` as of 2026-11-29. Authenticated console dual-theme tokens remain `PROPOSED` ahead of Phase 2.  
+> **Document Status:** `CONFIRMED` (Public Website Visual Identity: Cinematic Obsidian & Liquid-Glass Monochrome) | `PROPOSED` (Authenticated Console Semantic Token Architecture & Component System)  
+> **Repository Check (`CONFIRMED`):** Public website typography (`Inter`, `Barlow`, `Instrument Serif`, `Dirtyline`, `JetBrains Mono`), obsidian/liquid-glass tokens, full-viewport parallax video hero, fluid animated SVG flow diagrams, and monochrome `MasterFooter` are implemented in `src/app/globals.css`, `src/app/layout.tsx`, and `src/components/*` as of 2026-11-29. Authenticated console dual-theme tokens remain `PROPOSED` ahead of Phase 2.  
 > **Last Updated:** 2026-11-29  
 > **Owner:** Product Design & Frontend Architecture
 
@@ -12,14 +12,16 @@
 RELAY must look and feel like a **polished, trustworthy, modern AI & workflow infrastructure product**—comparable in clarity, restraint, and precision to systems-grade engineering platforms, never a flashy crypto, Web3, or blockchain dashboard.
 
 ### Public Website Visual Palette & Typography (`CONFIRMED`)
-- **Canvas & Surfaces:** Pure Obsidian `#000000` canvas, `#080706` / `#0A0806` elevated dark cards, warm ember hairline borders (`rgba(255, 150, 70, 0.16–0.28)`), and frosted ember-glass controls (`rgba(220, 110, 40, 0.16)` / `rgba(255, 150, 70, 0.20)`).
-- **Molten Solar Ember Accents:** Primary luminous amber `#FF9646`, deep molten ember `#DC6E28` / `#C9440C`, warm gold highlight `#FAD53E`, and crisp white `#FFFFFF` primary pills with `#030103` dark ink.
-- **Brand Mark (`public/icon.svg`):** Round white circular emblem with a clean four-point sparkle cut-out.
+- **Canvas & Surfaces:** Pure Obsidian `#000000` canvas over full-viewport ambient video (`1.25x` playback, GSAP mouse parallax), translucent frosted `.liquid-glass` / `.liquid-glass-panel` containers (`rgba(255,255,255,0.01)` / `rgba(9,9,11,0.64)`) framed by 1.4px specular top-to-bottom white gradient masks.
+- **Accents & State Semantics:** Crisp pure white `#FFFFFF` primary CTA pills (`#000000` ink, subtle white ambient hover halo), muted translucent white secondary text (`rgba(255,255,255,0.55)`), and restrained semantic state indicators (`emerald` saved/verified, `rose` stalled, `amber` safe pause) inside interactive workflow diagrams.
+- **Brand Mark (`public/icon.svg`):** Round white circular emblem with a clean four-point sparkle cut-out, paired with `RELAY™` wordmark in the fixed liquid-glass header.
 - **Typography:**
-  - **Display (`--font-anta`):** `Anta` (weight `400`) — rounded futuristic geometric display font used for hero lockup, navigation wordmark, section headings, and KPI figures.
-  - **UI & Body (`--font-sans`):** `Plus Jakarta Sans` — legible contemporary sans-serif for dense copy, labels, and interactive cards.
-  - **Technical & Telemetry (`--font-mono`):** `JetBrains Mono` — used for task keys, fencing tokens, JSON manifests, audit digests, and telemetry consoles.
-- **Non-Blockchain & Plain-Language Copy Rule:** Public marketing copy, badges, code examples, iconography, and previews explain resilient workflow automation (AI agents, people, and external APIs) in plain business/product language—strictly avoiding both crypto/blockchain terms (`wallet`, `on-chain`, `Solana`, `Web3`) and crypto-adjacent or protocol-heavy terms that confuse non-blockchain visitors (`contracts`, `tokens`, `epochs`, `vaults`, `pools`, `proof`, `signed`, `checksum`, `tamper-evident`, `append-only`, `DAG`, `ACID`, `non-idempotent`).
+  - **Hero & UI Headings (`--font-hero`):** `Inter` (300–700) — clean geometric neo-grotesque for headlines, navigation pills, and diagram node labels.
+  - **Editorial Serif Accent (`--font-serif`):** `Instrument Serif` (regular & italic) — quiet editorial contrast on section headings.
+  - **Body Copy (`--font-sans`):** `Barlow` (300–600) — clear, airy sans-serif for concise supporting text.
+  - **Custom Display (`--font-dirtyline`):** `Dirtyline` loaded via `@font-face`.
+  - **Technical Labels (`--font-mono`):** `JetBrains Mono` — used sparingly for status pills and compact flow counters.
+- **Non-Blockchain & Plain-Language Copy Rule:** Public marketing copy, badges, diagrams, iconography, and previews explain resilient workflow automation (AI agents, people, and external APIs) in plain business/product language—strictly avoiding both crypto/blockchain terms (`wallet`, `on-chain`, `Solana`, `Web3`) and crypto-adjacent or protocol-heavy terms that confuse non-blockchain visitors (`contracts`, `tokens`, `epochs`, `vaults`, `pools`, `proof`, `signed`, `checksum`, `tamper-evident`, `append-only`, `DAG`, `ACID`, `non-idempotent`).
 
 ### Core Visual Principles
 1. **Clarity over decoration:** Dense operational information (task status, failure reason, side-effect warnings, approver deadlines) must be scannable in under 2 seconds.
@@ -38,7 +40,7 @@ RELAY must look and feel like a **polished, trustworthy, modern AI & workflow in
 - **Surfaces:** `--surface-canvas` (page backdrop), `--surface-primary` (cards/panels), `--surface-elevated` (modals/popovers/selected nodes), `--surface-subtle` (table headers, code blocks, muted banners), `--surface-offline-bar` (high-visibility offline indicator).
 - **Text Hierarchy:** `--text-primary` (>= 7:1 preferred / >= 4.5:1 minimum against canvas), `--text-secondary` (>= 4.5:1), `--text-muted` (labels/timestamps, >= 4.5:1), `--text-inverse` (on primary buttons).
 - **Borders & Focus:** `--border-subtle` (hairline dividers), `--border-strong` (inputs/selected cards), `--focus-ring` (high-contrast 2px solid + 2px offset visible on all keyboard-focusable controls).
-- **Brand Accent (`CONFIRMED` Public Site — Molten Solar Ember `#FF9646` / `#DC6E28` / `#FAD53E`):** `--accent-primary`, `--accent-primary-hover`, `--accent-subtle-bg`.
+- **Brand Accent (`CONFIRMED` Public Site — Liquid-Glass Monochrome White `#FFFFFF` on Obsidian `#000000`):** `--accent-primary`, `--accent-primary-hover`, `--accent-subtle-bg`.
 
 ### 2.2 State-Machine Semantic Mapping (`PROPOSED`)
 
@@ -59,9 +61,10 @@ RELAY must look and feel like a **polished, trustworthy, modern AI & workflow in
 
 ## 3. Typography, Spacing & Layout Grid (`PROPOSED`)
 
-### 3.1 Typography Scale (`CONFIRMED` — `Anta` Display + `Plus Jakarta Sans` UI + `JetBrains Mono`)
-- **Display Family (`--font-anta`):** `Anta` (400) for hero lockup, navigation wordmark, major section headings, and KPI figures.
-- **UI Sans Family (`--font-sans`):** `Plus Jakarta Sans` with system UI fallback stack for crisp legibility and fast LCP without layout shift.
+### 3.1 Typography Scale (`CONFIRMED` — `Inter` + `Instrument Serif` + `Barlow` + `Dirtyline` + `JetBrains Mono`)
+- **Hero & UI Heading Family (`--font-hero`):** `Inter` (300–700) for hero headline, navigation, cards, and diagram headings.
+- **Editorial Serif Family (`--font-serif`):** `Instrument Serif` (regular & italic) for subtle editorial accents.
+- **Body Family (`--font-sans`):** `Barlow` (300–600) with clean system fallback stack for concise copy and fast LCP.
 - **Monospace Family (`--font-mono`):** `JetBrains Mono`, mandatory for `workflow_id`, `task_key`, capability semver (`document.generate_pdf@1.2.0`), JSON schemas, SHA-256 digests, `correlation_id`, Solana signatures/PDAs (`P1`), and error codes. Apply `font-variant-numeric: tabular-nums` to all counts, latencies, timestamps, and spend figures so tables align cleanly.
 - **Type Scale:** `12px` (metadata/badges), `14px` (dense operational UI/tables), `16px` (body/mobile inputs — avoids iOS Safari auto-zoom on input focus!), `20px` (section headings), `24px–32px` (page titles/marketing headers).
 

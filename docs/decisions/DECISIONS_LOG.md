@@ -84,8 +84,8 @@
 - **Decision Needed:** Approve PostgreSQL (and managed hosting target) prior to authoring migrations.
 
 ### `DEC-006` — Frontend Web & PWA Framework
-- **Status:** `CONFIRMED` (2026-11-29 — Approved by user requests to build the RELAY Next.js app with GSAP animations and convert `relay-hero.html` into the unified obsidian & molten-ember React landing experience)
-- **Decision:** **Next.js 16 (App Router, React 19, TypeScript) + Tailwind CSS v4 + Web Animations API + GSAP (`gsap` + `@gsap/react` + `ScrollTrigger`)** using `Anta`, `Plus Jakarta Sans`, and `JetBrains Mono` typography and the Obsidian (`#000000`) + Molten Solar Ember (`#FF9646`, `#DC6E28`, `#FAD53E`) visual system with a strictly non-blockchain enterprise presentation.
+- **Status:** `CONFIRMED` (2026-11-29 — Approved by user direction for the cinematic full-viewport video + liquid-glass obsidian visual system with fluid SVG flow diagrams)
+- **Decision:** **Next.js 16 (App Router, React 19, TypeScript) + Tailwind CSS v4 + GSAP (`gsap` + `@gsap/react` + `ScrollTrigger`)** using `Inter`, `Barlow`, `Instrument Serif`, `Dirtyline`, and `JetBrains Mono` typography and the Cinematic Obsidian (`#000000`) + Liquid-Glass Monochrome visual system with plain everyday workflow copy and zero blockchain terminology.
 - **Note:** Future authenticated app/PWA Service Worker caching will remain strictly isolated from private API/RSC payloads per [`PWA_ARCHITECTURE.md`](../architecture/PWA_ARCHITECTURE.md).
 
 ### `DEC-007` — Backend Runtime & Programming Language

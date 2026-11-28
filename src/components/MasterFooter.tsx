@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ensureGsapPlugins, gsap, useGSAP } from "@/lib/gsap";
-import { RelayLogoMark } from "@/components/SolarHero";
+import { RelayLogoMark } from "@/components/CinematicHero";
 
 export function MasterFooter() {
   ensureGsapPlugins();
@@ -21,10 +21,10 @@ export function MasterFooter() {
         if (watermarkRef.current && footerRef.current) {
           gsap.fromTo(
             watermarkRef.current,
-            { y: 36, opacity: 0.2 },
+            { y: 36, opacity: 0.16 },
             {
               y: -10,
-              opacity: 0.55,
+              opacity: 0.48,
               ease: "none",
               scrollTrigger: {
                 trigger: footerRef.current,
@@ -60,47 +60,56 @@ export function MasterFooter() {
   return (
     <footer
       ref={footerRef}
-      className="pt-8 pb-20 px-4 sm:px-8 max-w-7xl mx-auto"
+      className="relative z-10 pt-8 pb-20 px-4 sm:px-8 max-w-7xl mx-auto"
       data-purpose="master-footer"
     >
-      <div className="relative bg-[#0B0908] rounded-3xl sm:rounded-[2.5rem] shadow-2xl border border-white/10 p-3 sm:p-5 overflow-hidden">
+      <div className="relative liquid-glass-panel rounded-3xl sm:rounded-[2.5rem] shadow-2xl p-3 sm:p-5 overflow-hidden">
         {/* Watermark background brand typography */}
         <div
           ref={watermarkRef}
-          className="absolute -bottom-10 left-1/2 -translate-x-1/2 font-display text-[100px] sm:text-[160px] md:text-[210px] text-orange-500/[0.08] tracking-tight watermark-text z-0 select-none"
+          className="absolute -bottom-10 left-1/2 -translate-x-1/2 text-[100px] sm:text-[160px] md:text-[210px] font-semibold text-white/[0.045] tracking-tight watermark-text z-0 select-none"
+          style={{ fontFamily: "'Inter', sans-serif" }}
         >
           RELAY
         </div>
 
         {/* Main Split Content */}
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          {/* Left Molten Solar Ember Card */}
-          <div className="lg:col-span-4 bg-gradient-to-b from-[#FF8A2B] via-[#C9440C] to-[#591503] text-white rounded-2xl sm:rounded-3xl p-8 sm:p-10 flex flex-col justify-between shadow-md relative overflow-hidden min-h-[360px]">
-            <div className="absolute -right-12 -top-12 w-44 h-44 bg-[#FAD53E]/20 rounded-full blur-2xl pointer-events-none" />
+          {/* Left Brushed Obsidian & Liquid Silver Card (Same layout, monochrome colors) */}
+          <div className="lg:col-span-4 bg-gradient-to-b from-white/[0.15] via-zinc-900/95 to-black text-white rounded-2xl sm:rounded-3xl p-8 sm:p-10 flex flex-col justify-between shadow-md border border-white/15 relative overflow-hidden min-h-[360px]">
+            <div className="absolute -right-12 -top-12 w-44 h-44 bg-white/15 rounded-full blur-2xl pointer-events-none" />
 
             <div>
               {/* Brand Logo */}
               <div className="flex items-center gap-3">
                 <RelayLogoMark className="w-7 h-7" />
-                <span className="font-display text-2xl tracking-tight">RELAY</span>
+                <span
+                  className="text-2xl font-semibold tracking-tight"
+                  style={{ fontFamily: "'Inter', sans-serif" }}
+                >
+                  RELAY
+                </span>
               </div>
 
               {/* Value Proposition Statement */}
-              <p className="mt-8 text-white/90 text-sm sm:text-base font-normal leading-relaxed max-w-xs">
-                Work that keeps moving. Coordinate AI, people, and APIs with resilient execution.
+              <p className="mt-8 text-white/80 text-sm sm:text-base font-normal leading-relaxed max-w-xs">
+                Work that keeps moving. Coordinate AI, people, and APIs with resilient workflows.
               </p>
             </div>
 
             {/* Stay in touch & Socials */}
             <div className="mt-12">
-              <span className="font-display text-white/85 block mb-3 text-xs tracking-wide uppercase">
+              <span
+                className="text-white/65 block mb-3 text-xs tracking-[0.12em] uppercase font-medium"
+                style={{ fontFamily: "'Inter', sans-serif" }}
+              >
                 Stay in touch
               </span>
               <div className="flex items-center gap-2">
                 {/* X / Twitter */}
                 <a
                   aria-label="X Twitter"
-                  className="w-9 h-9 rounded-xl bg-black/30 hover:bg-black/50 flex items-center justify-center text-white transition-all hover:scale-105"
+                  className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center text-white transition-all hover:scale-105"
                   href="#signup"
                 >
                   <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -110,7 +119,7 @@ export function MasterFooter() {
                 {/* LinkedIn */}
                 <a
                   aria-label="LinkedIn"
-                  className="w-9 h-9 rounded-xl bg-black/30 hover:bg-black/50 flex items-center justify-center text-white transition-all hover:scale-105"
+                  className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center text-white transition-all hover:scale-105"
                   href="#signup"
                 >
                   <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -120,8 +129,8 @@ export function MasterFooter() {
                 {/* GitHub */}
                 <a
                   aria-label="GitHub"
-                  className="w-9 h-9 rounded-xl bg-black/30 hover:bg-black/50 flex items-center justify-center text-white transition-all hover:scale-105"
-                  href="#docs"
+                  className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center text-white transition-all hover:scale-105"
+                  href="#safety"
                 >
                   <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
                     <path
@@ -140,33 +149,31 @@ export function MasterFooter() {
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-8">
               {/* Column 1 */}
               <div>
-                <span className="text-xs font-display uppercase tracking-wider text-orange-300 mb-4 block">
+                <span
+                  className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/55 mb-4 block"
+                  style={{ fontFamily: "'Inter', sans-serif" }}
+                >
                   Navigation
                 </span>
-                <ul className="space-y-2.5 text-xs sm:text-sm font-medium text-zinc-400">
+                <ul className="space-y-2.5 text-xs sm:text-sm font-medium text-white/55">
                   <li>
-                    <a className="hover:text-white transition-colors" href="#preview">
-                      Live Control Plane
+                    <a className="hover:text-white transition-colors" href="#top">
+                      Overview
                     </a>
                   </li>
                   <li>
-                    <a className="hover:text-white transition-colors" href="#platform">
-                      Platform
+                    <a className="hover:text-white transition-colors" href="#flows">
+                      Live Flows
                     </a>
                   </li>
                   <li>
                     <a className="hover:text-white transition-colors" href="#recovery">
-                      Recovery Lab
+                      Self-Healing
                     </a>
                   </li>
                   <li>
-                    <a className="hover:text-white transition-colors" href="#architecture">
-                      Architecture
-                    </a>
-                  </li>
-                  <li>
-                    <a className="hover:text-white transition-colors" href="#docs">
-                      SDK &amp; Docs
+                    <a className="hover:text-white transition-colors" href="#safety">
+                      Safeguards
                     </a>
                   </li>
                   <li>
@@ -179,23 +186,26 @@ export function MasterFooter() {
 
               {/* Column 2 */}
               <div>
-                <span className="text-xs font-display uppercase tracking-wider text-orange-300 mb-4 block">
+                <span
+                  className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/55 mb-4 block"
+                  style={{ fontFamily: "'Inter', sans-serif" }}
+                >
                   Company
                 </span>
-                <ul className="space-y-2.5 text-xs sm:text-sm font-medium text-zinc-400">
+                <ul className="space-y-2.5 text-xs sm:text-sm font-medium text-white/55">
                   <li>
-                    <a className="hover:text-white transition-colors" href="#platform">
+                    <a className="hover:text-white transition-colors" href="#flows">
                       About RELAY
                     </a>
                   </li>
                   <li>
-                    <a className="hover:text-white transition-colors" href="#docs">
-                      Security Posture
+                    <a className="hover:text-white transition-colors" href="#safety">
+                      Security
                     </a>
                   </li>
                   <li>
-                    <a className="hover:text-white transition-colors" href="#executors">
-                      Reliability Guarantees
+                    <a className="hover:text-white transition-colors" href="#recovery">
+                      Reliability
                     </a>
                   </li>
                   <li>
@@ -211,15 +221,15 @@ export function MasterFooter() {
                 </ul>
               </div>
 
-              {/* Column 3: Floating Ember Accent Badge */}
+              {/* Column 3: Floating Monochrome Liquid-Glass Badge */}
               <div className="hidden md:flex justify-end items-start">
                 <div
                   ref={floatLogoRef}
-                  className="w-24 h-24 rounded-2xl bg-gradient-to-br from-[#FF9646] to-[#9A2D06] p-0.5 shadow-[0_18px_50px_rgba(255,120,30,0.28)] transform rotate-6 hover:rotate-0 transition-transform duration-300 flex items-center justify-center relative"
+                  className="w-24 h-24 rounded-2xl bg-gradient-to-br from-white/20 via-zinc-900 to-black border border-white/20 p-0.5 shadow-[0_18px_50px_rgba(255,255,255,0.1)] transform rotate-6 hover:rotate-0 transition-transform duration-300 flex items-center justify-center relative"
                 >
                   <RelayLogoMark className="w-12 h-12" />
-                  <span className="absolute -bottom-6 text-[10px] font-display tracking-wide text-zinc-500 whitespace-nowrap">
-                    Reliable execution
+                  <span className="absolute -bottom-6 text-[10px] tracking-[0.1em] uppercase text-white/45 whitespace-nowrap">
+                    Always moving
                   </span>
                 </div>
               </div>
@@ -227,30 +237,33 @@ export function MasterFooter() {
 
             {/* Bottom Row: Copyright + Newsletter */}
             <div className="mt-12 pt-8 border-t border-white/10 flex flex-col md:flex-row items-start md:items-end justify-between gap-6">
-              <p className="text-[11px] text-zinc-500 font-medium">
+              <p className="text-[11px] text-white/45 font-medium">
                 © 2026 RELAY. All rights reserved.
               </p>
 
               <div className="w-full md:w-auto" data-purpose="footer-newsletter">
                 <div className="text-right hidden sm:block mb-2">
-                  <span className="text-xs text-zinc-500 block leading-tight">
+                  <span className="text-xs text-white/45 block leading-tight">
                     Workflows move fast.
                   </span>
-                  <span className="text-xs font-display text-white leading-tight">
+                  <span
+                    className="text-xs font-medium text-white leading-tight"
+                    style={{ fontFamily: "'Inter', sans-serif" }}
+                  >
                     Stay ahead with RELAY.
                   </span>
                 </div>
                 {subscribed ? (
-                  <div className="text-xs font-medium text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-4 py-2 rounded-full">
+                  <div className="text-xs font-medium text-emerald-300 bg-emerald-400/15 border border-emerald-400/30 px-4 py-2 rounded-full">
                     Subscribed! Welcome to RELAY updates.
                   </div>
                 ) : (
                   <form
                     onSubmit={handleSubscribe}
-                    className="flex items-center gap-2 bg-black/60 border border-white/15 p-1 rounded-full w-full sm:w-80"
+                    className="liquid-glass flex items-center gap-2 p-1 rounded-full w-full sm:w-80"
                   >
                     <input
-                      className="bg-transparent border-none text-xs text-white px-3 py-1.5 focus:outline-none focus:ring-0 flex-1 placeholder-zinc-500"
+                      className="bg-transparent border-none text-xs text-white px-3 py-1.5 focus:outline-none focus:ring-0 flex-1 placeholder-white/45"
                       placeholder="Enter work email"
                       required
                       type="email"
@@ -258,7 +271,8 @@ export function MasterFooter() {
                       onChange={(e) => setEmail(e.target.value)}
                     />
                     <button
-                      className="bg-white hover:shadow-[0_0_20px_rgba(255,140,40,0.7)] text-[#030103] font-display text-xs px-4 py-1.5 rounded-full transition-all whitespace-nowrap cursor-pointer"
+                      className="bg-white hover:shadow-[0_0_24px_rgba(255,255,255,0.3)] text-black font-medium text-xs px-4 py-1.5 rounded-full transition-all whitespace-nowrap cursor-pointer"
+                      style={{ fontFamily: "'Inter', sans-serif" }}
                       type="submit"
                     >
                       Subscribe

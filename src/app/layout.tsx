@@ -1,20 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Anta, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-
-const anta = Anta({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-anta",
-  display: "swap",
-});
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-plus-jakarta",
-  display: "swap",
-});
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
@@ -24,9 +10,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "RELAY — Fault-Tolerant Digital Workflow Execution",
+  title: "RELAY — Work That Keeps Moving",
   description:
-    "Coordinate AI, people & APIs with resilient workflows. Turn plain-language objectives into verified execution that preserves completed work and recovers from failure.",
+    "Coordinate AI agents, people, and business APIs inside one calm workflow. Completed work stays saved, every output is checked, and broken steps recover cleanly.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: "/icon.svg",
@@ -45,11 +31,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${anta.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
-    >
-      <body className="bg-black text-white antialiased font-sans selection:bg-orange-500/30 selection:text-amber-100 overflow-x-hidden">
+    <html lang="en" className={jetbrainsMono.variable}>
+      <body className="bg-black text-white antialiased overflow-x-hidden selection:bg-white/20 selection:text-white">
         {children}
       </body>
     </html>
