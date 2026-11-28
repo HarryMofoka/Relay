@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed — Pixel-Exact DOM-Measured SVG Connectors Across All Diagrams (`2026-11-29`)
+- Replaced hardcoded `viewBox` SVG connector coordinates with live `getBoundingClientRect` + `ResizeObserver` 1:1 CSS-pixel geometry and edge port anchor dots in `FluidWorkflowDiagram.tsx`, `LiveRecoveryDiagram.tsx`, and `SafetyFlowDiagrams.tsx` (with clean stacked vertical connectors on mobile viewports).
+- Fixed exact rail-to-dot center alignment (`12px`) in the 6-layer quality funnel and replaced the negative-margin connector overlay in `SignupFlow.tsx` with edge-locked inline flex SVG connectors.
+
 ### Added — Full-Screen Liquid-Glass Sign Up (Onboarding) & Reversed Sign In Pages (`2026-11-29`)
 - **`src/components/AuthBackdrop.tsx`**: Extracted shared full-viewport CloudFront atmospheric video backdrop (`scale-[1.08]`, `1.25x` playback rate, GSAP `requestAnimationFrame` mouse parallax).
 - **`/signup` (`src/app/signup/page.tsx` + `src/components/SignupFlow.tsx`)**: Full-screen split layout with the frosted liquid-glass panel on the **left** and the open cinematic video backdrop + dynamic mini flow preview on the **right**, featuring a 3-step low-friction onboarding flow (1-click Google/Microsoft or 2-field email/password with `?email=` pre-fill → auto-suggested workspace name + 1-tap team size → 1-tap starter flow template + pre-enabled human approval toggle → workspace-ready preview).

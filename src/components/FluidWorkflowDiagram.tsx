@@ -1,16 +1,123 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ensureGsapPlugins, gsap, useGSAP } from "@/lib/gsap";
 import { Bot, Check, RotateCcw, Sparkles, UserCheck, Webhook } from "lucide-react";
 
 type FlowState = "awaiting_human" | "running_api" | "complete";
 
+interface RectBox {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  cx: number;
+  cy: number;
+}
+
+interface MeasuredDiagram {
+  width: number;
+  height: number;
+  goal: RectBox;
+  lane1: RectBox;
+  lane2: RectBox;
+  lane3: RectBox;
+  outcome: RectBox;
+  isDesktop: boolean;
+}
+
+function measureBox(el: HTMLElement, container: DOMRect): RectBox {
+  const r = el.getBoundingClientRect();
+  const left = r.left - container.left;
+  const right = r.right - container.left;
+  const top = r.top - container.top;
+  const bottom = r.bottom - container.top;
+  return {
+    left,
+    right,
+    top,
+    bottom,
+    cx: (left + right) / 2,
+    cy: (top + bottom) / 2,
+  };
+}
+
+function smoothHorizontalCurve(x1: number, y1: number, x2: number, y2: number): string {
+  const dx = Math.max(24, (x2 - x1) * 0.52);
+  return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+}
+
 export function FluidWorkflowDiagram() {
   ensureGsapPlugins();
 
   const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const goalRef = useRef<HTMLDivElement>(null);
+  const lane1Ref = useRef<HTMLDivElement>(null);
+  const lane2Ref = useRef<HTMLDivElement>(null);
+  const lane3Ref = useRef<HTMLDivElement>(null);
+  const outcomeRef = useRef<HTMLDivElement>(null);
+
   const [flowState, setFlowState] = useState<FlowState>("awaiting_human");
+  const [geom, setGeom] = useState<MeasuredDiagram | null>(null);
+
+  const updateGeometry = useCallback(() => {
+    const stage = stageRef.current;
+    const goal = goalRef.current;
+    const l1 = lane1Ref.current;
+    const l2 = lane2Ref.current;
+    const l3 = lane3Ref.current;
+    const outcome = outcomeRef.current;
+    if (!stage || !goal || !l1 || !l2 || !l3 || !outcome) return;
+
+    const cRect = stage.getBoundingClientRect();
+    if (cRect.width === 0 || cRect.height === 0) return;
+
+    const gBox = measureBox(goal, cRect);
+    const l1Box = measureBox(l1, cRect);
+    const l2Box = measureBox(l2, cRect);
+    const l3Box = measureBox(l3, cRect);
+    const oBox = measureBox(outcome, cRect);
+
+    setGeom({
+      width: cRect.width,
+      height: cRect.height,
+      goal: gBox,
+      lane1: l1Box,
+      lane2: l2Box,
+      lane3: l3Box,
+      outcome: oBox,
+      isDesktop: l1Box.left > gBox.right + 8,
+    });
+  }, []);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const raf = requestAnimationFrame(updateGeometry);
+    const ro = new ResizeObserver(() => {
+      requestAnimationFrame(updateGeometry);
+    });
+    ro.observe(stage);
+    [goalRef, lane1Ref, lane2Ref, lane3Ref, outcomeRef].forEach((r) => {
+      if (r.current) ro.observe(r.current);
+    });
+
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => requestAnimationFrame(updateGeometry));
+    }
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [updateGeometry]);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(updateGeometry);
+    return () => cancelAnimationFrame(raf);
+  }, [flowState, updateGeometry]);
 
   useGSAP(
     () => {
@@ -22,6 +129,7 @@ export function FluidWorkflowDiagram() {
           duration: 0.85,
           stagger: 0.12,
           ease: "power3.out",
+          onComplete: updateGeometry,
           scrollTrigger: {
             trigger: sectionRef.current,
             start: "top 80%",
@@ -47,6 +155,32 @@ export function FluidWorkflowDiagram() {
 
   const apiUnlocked = flowState === "running_api" || flowState === "complete";
   const allComplete = flowState === "complete";
+
+  const paths = geom?.isDesktop
+    ? {
+        inTop: smoothHorizontalCurve(geom.goal.right, geom.goal.cy, geom.lane1.left, geom.lane1.cy),
+        inMid: smoothHorizontalCurve(geom.goal.right, geom.goal.cy, geom.lane2.left, geom.lane2.cy),
+        inBot: smoothHorizontalCurve(geom.goal.right, geom.goal.cy, geom.lane3.left, geom.lane3.cy),
+        outTop: smoothHorizontalCurve(
+          geom.lane1.right,
+          geom.lane1.cy,
+          geom.outcome.left,
+          geom.outcome.cy
+        ),
+        outMid: smoothHorizontalCurve(
+          geom.lane2.right,
+          geom.lane2.cy,
+          geom.outcome.left,
+          geom.outcome.cy
+        ),
+        outBot: smoothHorizontalCurve(
+          geom.lane3.right,
+          geom.lane3.cy,
+          geom.outcome.left,
+          geom.outcome.cy
+        ),
+      }
+    : null;
 
   return (
     <section
@@ -119,127 +253,199 @@ export function FluidWorkflowDiagram() {
           </div>
         </div>
 
-        {/* Desktop Interactive SVG + Nodes Fluid Stage */}
-        <div className="relative">
-          {/* Background Fluid Bezier Curves (Desktop) */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 1000 360"
-            preserveAspectRatio="none"
-            className="hidden lg:block absolute inset-0 w-full h-full pointer-events-none z-0"
-          >
-            <defs>
-              <linearGradient id="flowWhiteGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="rgba(255,255,255,0.18)" />
-                <stop offset="50%" stopColor="rgba(255,255,255,0.85)" />
-                <stop offset="100%" stopColor="rgba(255,255,255,0.35)" />
-              </linearGradient>
-              <linearGradient id="flowEmeraldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="rgba(52,211,153,0.25)" />
-                <stop offset="50%" stopColor="rgba(52,211,153,0.9)" />
-                <stop offset="100%" stopColor="rgba(255,255,255,0.75)" />
-              </linearGradient>
-              <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
-                <feGaussianBlur stdDeviation="3" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
+        {/* Measured Interactive SVG + Nodes Stage */}
+        <div ref={stageRef} className="relative">
+          {/* 1:1 Pixel-Exact SVG Curves + Anchor Ports (Desktop) */}
+          {geom && paths && (
+            <svg
+              aria-hidden="true"
+              width={geom.width}
+              height={geom.height}
+              viewBox={`0 0 ${geom.width} ${geom.height}`}
+              className="absolute inset-0 pointer-events-none z-20 overflow-visible"
+            >
+              <defs>
+                <linearGradient id="flowWhiteGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="rgba(255,255,255,0.22)" />
+                  <stop offset="50%" stopColor="rgba(255,255,255,0.85)" />
+                  <stop offset="100%" stopColor="rgba(255,255,255,0.4)" />
+                </linearGradient>
+                <linearGradient id="flowEmeraldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="rgba(52,211,153,0.35)" />
+                  <stop offset="50%" stopColor="rgba(52,211,153,0.95)" />
+                  <stop offset="100%" stopColor="rgba(255,255,255,0.75)" />
+                </linearGradient>
+              </defs>
 
-            {/* Left Goal -> 3 Lanes */}
-            <path
-              id="path-in-top"
-              d="M 225 180 C 295 180, 295 62, 365 62"
-              fill="none"
-              stroke="url(#flowEmeraldGrad)"
-              strokeWidth="1.6"
-              className="animate-flow-dash"
-            />
-            <path
-              id="path-in-mid"
-              d="M 225 180 L 365 180"
-              fill="none"
-              stroke={apiUnlocked ? "url(#flowEmeraldGrad)" : "url(#flowWhiteGrad)"}
-              strokeWidth="1.6"
-              className="animate-flow-dash"
-            />
-            <path
-              id="path-in-bot"
-              d="M 225 180 C 295 180, 295 298, 365 298"
-              fill="none"
-              stroke={apiUnlocked ? "url(#flowEmeraldGrad)" : "rgba(255,255,255,0.14)"}
-              strokeWidth="1.5"
-              strokeDasharray={apiUnlocked ? undefined : "4 6"}
-              className={apiUnlocked ? "animate-flow-dash" : ""}
-            />
+              {/* Left Goal -> 3 Lanes */}
+              <path
+                id="path-in-top"
+                d={paths.inTop}
+                fill="none"
+                stroke="url(#flowEmeraldGrad)"
+                strokeWidth="1.6"
+                className="animate-flow-dash"
+              />
+              <path
+                id="path-in-mid"
+                d={paths.inMid}
+                fill="none"
+                stroke={apiUnlocked ? "url(#flowEmeraldGrad)" : "url(#flowWhiteGrad)"}
+                strokeWidth="1.6"
+                className="animate-flow-dash"
+              />
+              <path
+                id="path-in-bot"
+                d={paths.inBot}
+                fill="none"
+                stroke={apiUnlocked ? "url(#flowEmeraldGrad)" : "rgba(255,255,255,0.16)"}
+                strokeWidth="1.5"
+                strokeDasharray={apiUnlocked ? undefined : "4 6"}
+                className={apiUnlocked ? "animate-flow-dash" : ""}
+              />
 
-            {/* 3 Lanes -> Right Outcome */}
-            <path
-              id="path-out-top"
-              d="M 645 62 C 715 62, 715 180, 775 180"
-              fill="none"
-              stroke="url(#flowEmeraldGrad)"
-              strokeWidth="1.6"
-              className="animate-flow-dash"
-            />
-            <path
-              id="path-out-mid"
-              d="M 645 180 L 775 180"
-              fill="none"
-              stroke={apiUnlocked ? "url(#flowEmeraldGrad)" : "rgba(255,255,255,0.14)"}
-              strokeWidth="1.6"
-              strokeDasharray={apiUnlocked ? undefined : "4 6"}
-              className={apiUnlocked ? "animate-flow-dash" : ""}
-            />
-            <path
-              id="path-out-bot"
-              d="M 645 298 C 715 298, 715 180, 775 180"
-              fill="none"
-              stroke={allComplete ? "url(#flowEmeraldGrad)" : "rgba(255,255,255,0.14)"}
-              strokeWidth="1.6"
-              strokeDasharray={allComplete ? undefined : "4 6"}
-              className={allComplete ? "animate-flow-dash" : ""}
-            />
+              {/* 3 Lanes -> Right Outcome */}
+              <path
+                id="path-out-top"
+                d={paths.outTop}
+                fill="none"
+                stroke="url(#flowEmeraldGrad)"
+                strokeWidth="1.6"
+                className="animate-flow-dash"
+              />
+              <path
+                id="path-out-mid"
+                d={paths.outMid}
+                fill="none"
+                stroke={apiUnlocked ? "url(#flowEmeraldGrad)" : "rgba(255,255,255,0.16)"}
+                strokeWidth="1.6"
+                strokeDasharray={apiUnlocked ? undefined : "4 6"}
+                className={apiUnlocked ? "animate-flow-dash" : ""}
+              />
+              <path
+                id="path-out-bot"
+                d={paths.outBot}
+                fill="none"
+                stroke={allComplete ? "url(#flowEmeraldGrad)" : "rgba(255,255,255,0.16)"}
+                strokeWidth="1.6"
+                strokeDasharray={allComplete ? undefined : "4 6"}
+                className={allComplete ? "animate-flow-dash" : ""}
+              />
 
-            {/* Traveling Light Orbs */}
-            <circle r="3" fill="#6ee7b7" filter="url(#softGlow)">
-              <animateMotion dur="2.6s" repeatCount="indefinite">
-                <mpath href="#path-in-top" />
-              </animateMotion>
-            </circle>
-            <circle r="3" fill="#ffffff" filter="url(#softGlow)">
-              <animateMotion dur="2.2s" repeatCount="indefinite">
-                <mpath href="#path-in-mid" />
-              </animateMotion>
-            </circle>
-            {apiUnlocked && (
-              <circle r="3.5" fill="#6ee7b7" filter="url(#softGlow)">
-                <animateMotion dur="1.7s" repeatCount="indefinite">
-                  <mpath href="#path-in-bot" />
+              {/* Crisp Edge Anchor Port Dots */}
+              {[
+                { x: geom.goal.right, y: geom.goal.cy, lit: true },
+                { x: geom.lane1.left, y: geom.lane1.cy, lit: true },
+                { x: geom.lane1.right, y: geom.lane1.cy, lit: true },
+                { x: geom.lane2.left, y: geom.lane2.cy, lit: true },
+                { x: geom.lane2.right, y: geom.lane2.cy, lit: apiUnlocked },
+                { x: geom.lane3.left, y: geom.lane3.cy, lit: apiUnlocked },
+                { x: geom.lane3.right, y: geom.lane3.cy, lit: allComplete },
+                { x: geom.outcome.left, y: geom.outcome.cy, lit: allComplete },
+              ].map((pt, idx) => (
+                <circle
+                  key={idx}
+                  cx={pt.x}
+                  cy={pt.y}
+                  r="3.2"
+                  fill={pt.lit ? "#6ee7b7" : "#18181b"}
+                  stroke={pt.lit ? "#ffffff" : "rgba(255,255,255,0.38)"}
+                  strokeWidth="1.2"
+                />
+              ))}
+
+              {/* Traveling Light Orbs */}
+              <circle r="3" fill="#6ee7b7">
+                <animateMotion dur="2.5s" repeatCount="indefinite">
+                  <mpath href="#path-in-top" />
                 </animateMotion>
               </circle>
-            )}
-            <circle r="3" fill="#6ee7b7" filter="url(#softGlow)">
-              <animateMotion dur="2.6s" repeatCount="indefinite" begin="0.8s">
-                <mpath href="#path-out-top" />
-              </animateMotion>
-            </circle>
-            {allComplete && (
-              <circle r="3.5" fill="#ffffff" filter="url(#softGlow)">
-                <animateMotion dur="1.9s" repeatCount="indefinite">
-                  <mpath href="#path-out-bot" />
+              <circle r="3" fill="#ffffff">
+                <animateMotion dur="2.1s" repeatCount="indefinite">
+                  <mpath href="#path-in-mid" />
                 </animateMotion>
               </circle>
-            )}
-          </svg>
+              {apiUnlocked && (
+                <circle r="3.2" fill="#6ee7b7">
+                  <animateMotion dur="1.7s" repeatCount="indefinite">
+                    <mpath href="#path-in-bot" />
+                  </animateMotion>
+                </circle>
+              )}
+              <circle r="3" fill="#6ee7b7">
+                <animateMotion dur="2.5s" repeatCount="indefinite" begin="0.8s">
+                  <mpath href="#path-out-top" />
+                </animateMotion>
+              </circle>
+              {allComplete && (
+                <circle r="3.2" fill="#ffffff">
+                  <animateMotion dur="1.9s" repeatCount="indefinite">
+                    <mpath href="#path-out-bot" />
+                  </animateMotion>
+                </circle>
+              )}
+            </svg>
+          )}
 
-          {/* 3-Column Interactive Node Grid */}
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center lg:min-h-[360px]">
+          {/* Vertical Stacked Mobile Connectors */}
+          {geom && !geom.isDesktop && (
+            <svg
+              aria-hidden="true"
+              width={geom.width}
+              height={geom.height}
+              viewBox={`0 0 ${geom.width} ${geom.height}`}
+              className="absolute inset-0 pointer-events-none z-20"
+            >
+              {[
+                [geom.goal, geom.lane1, true],
+                [geom.lane1, geom.lane2, true],
+                [geom.lane2, geom.lane3, apiUnlocked],
+                [geom.lane3, geom.outcome, allComplete],
+              ].map(([a, b, lit], i) => {
+                const from = a as RectBox;
+                const to = b as RectBox;
+                const active = lit as boolean;
+                return (
+                  <g key={i}>
+                    <line
+                      x1={from.cx}
+                      y1={from.bottom}
+                      x2={to.cx}
+                      y2={to.top}
+                      stroke={active ? "rgba(110,231,183,0.8)" : "rgba(255,255,255,0.2)"}
+                      strokeWidth="1.5"
+                      className={active ? "animate-flow-dash" : ""}
+                    />
+                    <circle
+                      cx={from.cx}
+                      cy={from.bottom}
+                      r="3"
+                      fill={active ? "#6ee7b7" : "#18181b"}
+                      stroke="rgba(255,255,255,0.5)"
+                      strokeWidth="1"
+                    />
+                    <circle
+                      cx={to.cx}
+                      cy={to.top}
+                      r="3"
+                      fill={active ? "#6ee7b7" : "#18181b"}
+                      stroke="rgba(255,255,255,0.5)"
+                      strokeWidth="1"
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+          )}
+
+          {/* 3-Column Interactive Node Grid with Generous Curve Gutters */}
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12 items-center">
             {/* Column 1: Goal Input */}
             <div className="lg:col-span-3">
-              <div className="liquid-glass-node rounded-2xl border border-white/15 p-5">
+              <div
+                ref={goalRef}
+                className="liquid-glass-node rounded-2xl border border-white/15 p-5"
+              >
                 <div className="flex items-center justify-between mb-3">
                   <span className="w-8 h-8 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white">
                     <Sparkles size={15} strokeWidth={1.6} />
@@ -262,9 +468,12 @@ export function FluidWorkflowDiagram() {
             </div>
 
             {/* Column 2: 3 Coordinated Actor Lanes */}
-            <div className="lg:col-span-6 space-y-4">
+            <div className="lg:col-span-6 space-y-5">
               {/* Lane 1: AI Agent */}
-              <div className="liquid-glass-node rounded-2xl border border-emerald-400/25 p-4 flex items-center justify-between gap-4">
+              <div
+                ref={lane1Ref}
+                className="liquid-glass-node rounded-2xl border border-emerald-400/25 p-4 flex items-center justify-between gap-4"
+              >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className="w-9 h-9 rounded-full bg-emerald-400/10 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0">
                     <Bot size={16} strokeWidth={1.6} />
@@ -288,6 +497,7 @@ export function FluidWorkflowDiagram() {
 
               {/* Lane 2: Human Approval Desk (Interactive!) */}
               <div
+                ref={lane2Ref}
                 className={`liquid-glass-node rounded-2xl p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 transition-all duration-500 ${
                   apiUnlocked
                     ? "border border-emerald-400/30"
@@ -337,6 +547,7 @@ export function FluidWorkflowDiagram() {
 
               {/* Lane 3: Business API */}
               <div
+                ref={lane3Ref}
                 className={`liquid-glass-node rounded-2xl p-4 flex items-center justify-between gap-4 transition-all duration-500 ${
                   allComplete
                     ? "border border-emerald-400/25"
@@ -388,6 +599,7 @@ export function FluidWorkflowDiagram() {
             {/* Column 3: Verified Outcome */}
             <div className="lg:col-span-3">
               <div
+                ref={outcomeRef}
                 className={`liquid-glass-node rounded-2xl p-5 transition-all duration-500 ${
                   allComplete
                     ? "border border-emerald-400/40 shadow-[0_0_40px_-10px_rgba(52,211,153,0.3)]"

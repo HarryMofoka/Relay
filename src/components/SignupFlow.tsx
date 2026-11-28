@@ -663,40 +663,17 @@ export function SignupFlow() {
                 </span>
               </div>
 
-              {/* Mini Fluid SVG Flow Diagram */}
-              <div className="relative">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 460 56"
-                  className="w-full h-14 overflow-visible"
-                >
-                  <path
-                    id="onboard-flow-path"
-                    d="M 48 28 L 412 28"
-                    fill="none"
-                    stroke="rgba(255,255,255,0.25)"
-                    strokeWidth="1.5"
-                    className="animate-flow-dash"
-                  />
-                  <circle r="3.2" fill="#ffffff">
-                    <animateMotion dur="2.2s" repeatCount="indefinite">
-                      <mpath href="#onboard-flow-path" />
-                    </animateMotion>
-                  </circle>
-                </svg>
-
-                <div className="grid grid-cols-3 gap-3 -mt-12 relative z-10">
-                  {[
-                    { label: activeFlow.steps[0], icon: Bot },
-                    { label: activeFlow.steps[1], icon: UserCheck },
-                    { label: activeFlow.steps[2], icon: Webhook },
-                  ].map((node, i) => {
-                    const Icon = node.icon;
-                    return (
-                      <div
-                        key={node.label}
-                        className="liquid-glass-node rounded-2xl border border-white/15 px-3 py-2.5 flex items-center gap-2"
-                      >
+              {/* Inline Edge-Locked Fluid Flow Preview (Zero Misalignment) */}
+              <div className="flex items-center">
+                {[
+                  { label: activeFlow.steps[0], icon: Bot },
+                  { label: activeFlow.steps[1], icon: UserCheck },
+                  { label: activeFlow.steps[2], icon: Webhook },
+                ].map((node, i) => {
+                  const Icon = node.icon;
+                  return (
+                    <div key={node.label} className="contents">
+                      <div className="flex-1 min-w-0 liquid-glass-node rounded-2xl border border-white/15 px-3 py-2.5 flex items-center gap-2">
                         <span className="w-6 h-6 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white shrink-0">
                           <Icon size={12} />
                         </span>
@@ -707,9 +684,30 @@ export function SignupFlow() {
                           </div>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
+                      {i < 2 && (
+                        <svg
+                          aria-hidden="true"
+                          width="28"
+                          height="16"
+                          viewBox="0 0 28 16"
+                          className="shrink-0 overflow-visible"
+                        >
+                          <line
+                            x1="0"
+                            y1="8"
+                            x2="28"
+                            y2="8"
+                            stroke="rgba(255,255,255,0.35)"
+                            strokeWidth="1.5"
+                            className="animate-flow-dash"
+                          />
+                          <circle cx="0" cy="8" r="2.6" fill="#ffffff" />
+                          <circle cx="28" cy="8" r="2.6" fill="#6ee7b7" />
+                        </svg>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>

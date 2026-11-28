@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ensureGsapPlugins, gsap, useGSAP } from "@/lib/gsap";
 import { Bot, Check, KeyRound, Lock, ShieldCheck } from "lucide-react";
 
@@ -20,11 +20,96 @@ const STATS = [
   { value: 50, prefix: "<", suffix: "ms", label: "Pre-flight check" },
 ];
 
+interface RectBox {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  cx: number;
+  cy: number;
+}
+
+interface IsolationGeom {
+  width: number;
+  height: number;
+  keys: RectBox;
+  bridge: RectBox;
+  agent: RectBox;
+  isHorizontal: boolean;
+}
+
+function measureBox(el: HTMLElement, container: DOMRect): RectBox {
+  const r = el.getBoundingClientRect();
+  const left = r.left - container.left;
+  const right = r.right - container.left;
+  const top = r.top - container.top;
+  const bottom = r.bottom - container.top;
+  return {
+    left,
+    right,
+    top,
+    bottom,
+    cx: (left + right) / 2,
+    cy: (top + bottom) / 2,
+  };
+}
+
 export function SafetyFlowDiagrams() {
   ensureGsapPlugins();
 
   const sectionRef = useRef<HTMLElement>(null);
   const beamRef = useRef<HTMLDivElement>(null);
+  const isoStageRef = useRef<HTMLDivElement>(null);
+  const keysRef = useRef<HTMLDivElement>(null);
+  const bridgeRef = useRef<HTMLDivElement>(null);
+  const agentRef = useRef<HTMLDivElement>(null);
+
+  const [isoGeom, setIsoGeom] = useState<IsolationGeom | null>(null);
+
+  const updateIsoGeom = useCallback(() => {
+    const stage = isoStageRef.current;
+    const keys = keysRef.current;
+    const bridge = bridgeRef.current;
+    const agent = agentRef.current;
+    if (!stage || !keys || !bridge || !agent) return;
+
+    const cRect = stage.getBoundingClientRect();
+    if (cRect.width === 0 || cRect.height === 0) return;
+
+    const kBox = measureBox(keys, cRect);
+    const bBox = measureBox(bridge, cRect);
+    const aBox = measureBox(agent, cRect);
+
+    setIsoGeom({
+      width: cRect.width,
+      height: cRect.height,
+      keys: kBox,
+      bridge: bBox,
+      agent: aBox,
+      isHorizontal: bBox.left > kBox.right + 4,
+    });
+  }, []);
+
+  useEffect(() => {
+    const stage = isoStageRef.current;
+    if (!stage) return;
+
+    const raf = requestAnimationFrame(updateIsoGeom);
+    const ro = new ResizeObserver(() => requestAnimationFrame(updateIsoGeom));
+    ro.observe(stage);
+    [keysRef, bridgeRef, agentRef].forEach((r) => {
+      if (r.current) ro.observe(r.current);
+    });
+
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => requestAnimationFrame(updateIsoGeom));
+    }
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [updateIsoGeom]);
 
   useGSAP(
     () => {
@@ -36,6 +121,7 @@ export function SafetyFlowDiagrams() {
           duration: 0.8,
           stagger: 0.12,
           ease: "power3.out",
+          onComplete: updateIsoGeom,
           scrollTrigger: {
             trigger: sectionRef.current,
             start: "top 80%",
@@ -131,61 +217,124 @@ export function SafetyFlowDiagrams() {
             </p>
           </div>
 
-          {/* Fluid Isolation Diagram SVG + Nodes */}
-          <div className="relative my-8 py-4">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 600 210"
-              preserveAspectRatio="none"
-              className="hidden sm:block absolute inset-0 w-full h-full pointer-events-none z-0"
-            >
-              {/* Security Boundary Vertical Line */}
-              <line
-                x1="310"
-                y1="10"
-                x2="310"
-                y2="200"
-                stroke="rgba(255,255,255,0.22)"
-                strokeWidth="1.2"
-                strokeDasharray="4 6"
-              />
+          {/* Measured Fluid Isolation Diagram */}
+          <div ref={isoStageRef} className="relative my-8 py-6">
+            {isoGeom && isoGeom.isHorizontal && (
+              <svg
+                aria-hidden="true"
+                width={isoGeom.width}
+                height={isoGeom.height}
+                viewBox={`0 0 ${isoGeom.width} ${isoGeom.height}`}
+                className="absolute inset-0 pointer-events-none z-20 overflow-visible"
+              >
+                {/* Exact Centered Security Boundary Line Above & Below Bridge */}
+                <line
+                  x1={isoGeom.bridge.cx}
+                  y1={0}
+                  x2={isoGeom.bridge.cx}
+                  y2={Math.max(0, isoGeom.bridge.top - 8)}
+                  stroke="rgba(255,255,255,0.22)"
+                  strokeWidth="1.2"
+                  strokeDasharray="4 5"
+                />
+                <line
+                  x1={isoGeom.bridge.cx}
+                  y1={isoGeom.bridge.bottom + 8}
+                  x2={isoGeom.bridge.cx}
+                  y2={isoGeom.height}
+                  stroke="rgba(255,255,255,0.22)"
+                  strokeWidth="1.2"
+                  strokeDasharray="4 5"
+                />
 
-              {/* Keys -> Encrypted Bridge */}
-              <path
-                id="cred-in"
-                d="M 155 105 L 250 105"
-                fill="none"
-                stroke="rgba(255,255,255,0.32)"
-                strokeWidth="1.6"
-                className="animate-flow-dash"
-              />
+                {/* Keys Right -> Bridge Left */}
+                <path
+                  id="cred-in"
+                  d={`M ${isoGeom.keys.right} ${isoGeom.keys.cy} L ${isoGeom.bridge.left} ${isoGeom.bridge.cy}`}
+                  fill="none"
+                  stroke="rgba(255,255,255,0.38)"
+                  strokeWidth="1.6"
+                  className="animate-flow-dash"
+                />
 
-              {/* Encrypted Bridge -> AI Agent (Scoped Call Only) */}
-              <path
-                id="cred-out"
-                d="M 370 105 L 450 105"
-                fill="none"
-                stroke="rgba(110,231,183,0.75)"
-                strokeWidth="1.8"
-                className="animate-flow-dash"
-              />
+                {/* Bridge Right -> AI Agent Left */}
+                <path
+                  id="cred-out"
+                  d={`M ${isoGeom.bridge.right} ${isoGeom.bridge.cy} L ${isoGeom.agent.left} ${isoGeom.agent.cy}`}
+                  fill="none"
+                  stroke="rgba(110,231,183,0.8)"
+                  strokeWidth="1.8"
+                  className="animate-flow-dash"
+                />
 
-              {/* Traveling Signal */}
-              <circle r="3" fill="#ffffff">
-                <animateMotion dur="2.1s" repeatCount="indefinite">
-                  <mpath href="#cred-in" />
-                </animateMotion>
-              </circle>
-              <circle r="3.2" fill="#6ee7b7">
-                <animateMotion dur="2.1s" repeatCount="indefinite" begin="0.5s">
-                  <mpath href="#cred-out" />
-                </animateMotion>
-              </circle>
-            </svg>
+                {/* Edge Port Anchor Dots */}
+                {[
+                  { x: isoGeom.keys.right, y: isoGeom.keys.cy, emerald: false },
+                  { x: isoGeom.bridge.left, y: isoGeom.bridge.cy, emerald: false },
+                  { x: isoGeom.bridge.right, y: isoGeom.bridge.cy, emerald: true },
+                  { x: isoGeom.agent.left, y: isoGeom.agent.cy, emerald: true },
+                ].map((pt, idx) => (
+                  <circle
+                    key={idx}
+                    cx={pt.x}
+                    cy={pt.y}
+                    r="3.2"
+                    fill={pt.emerald ? "#6ee7b7" : "#ffffff"}
+                    stroke="#000000"
+                    strokeWidth="1"
+                  />
+                ))}
 
-            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+                {/* Traveling Signals */}
+                <circle r="3" fill="#ffffff">
+                  <animateMotion dur="1.8s" repeatCount="indefinite">
+                    <mpath href="#cred-in" />
+                  </animateMotion>
+                </circle>
+                <circle r="3.2" fill="#6ee7b7">
+                  <animateMotion dur="1.8s" repeatCount="indefinite" begin="0.5s">
+                    <mpath href="#cred-out" />
+                  </animateMotion>
+                </circle>
+              </svg>
+            )}
+
+            {/* Vertical Mobile Connectors */}
+            {isoGeom && !isoGeom.isHorizontal && (
+              <svg
+                aria-hidden="true"
+                width={isoGeom.width}
+                height={isoGeom.height}
+                viewBox={`0 0 ${isoGeom.width} ${isoGeom.height}`}
+                className="absolute inset-0 pointer-events-none z-20"
+              >
+                <line
+                  x1={isoGeom.keys.cx}
+                  y1={isoGeom.keys.bottom}
+                  x2={isoGeom.bridge.cx}
+                  y2={isoGeom.bridge.top}
+                  stroke="rgba(255,255,255,0.35)"
+                  strokeWidth="1.6"
+                  className="animate-flow-dash"
+                />
+                <line
+                  x1={isoGeom.bridge.cx}
+                  y1={isoGeom.bridge.bottom}
+                  x2={isoGeom.agent.cx}
+                  y2={isoGeom.agent.top}
+                  stroke="rgba(110,231,183,0.8)"
+                  strokeWidth="1.6"
+                  className="animate-flow-dash"
+                />
+              </svg>
+            )}
+
+            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-7 sm:gap-8 items-center">
               {/* Left: Encrypted Keys */}
-              <div className="liquid-glass-node rounded-2xl border border-white/15 p-4 space-y-2">
+              <div
+                ref={keysRef}
+                className="liquid-glass-node rounded-2xl border border-white/15 p-4 space-y-2"
+              >
                 <div className="flex items-center gap-2 text-xs font-medium text-white">
                   <KeyRound size={14} className="text-white/75" />
                   Your API Keys
@@ -197,7 +346,10 @@ export function SafetyFlowDiagrams() {
               </div>
 
               {/* Center: Encrypted Bridge */}
-              <div className="liquid-glass-node rounded-2xl border border-white/30 p-4 text-center shadow-[0_0_32px_-12px_rgba(255,255,255,0.25)]">
+              <div
+                ref={bridgeRef}
+                className="liquid-glass-node rounded-2xl border border-white/30 p-4 text-center shadow-[0_0_32px_-12px_rgba(255,255,255,0.25)]"
+              >
                 <div className="w-9 h-9 mx-auto rounded-full bg-white/10 border border-white/25 flex items-center justify-center text-white mb-2">
                   <Lock size={15} strokeWidth={1.6} />
                 </div>
@@ -211,7 +363,10 @@ export function SafetyFlowDiagrams() {
               </div>
 
               {/* Right: Guarded AI Agent */}
-              <div className="liquid-glass-node rounded-2xl border border-emerald-400/30 p-4 space-y-2">
+              <div
+                ref={agentRef}
+                className="liquid-glass-node rounded-2xl border border-emerald-400/30 p-4 space-y-2"
+              >
                 <div className="flex items-center gap-2 text-xs font-medium text-white">
                   <Bot size={14} className="text-emerald-300" />
                   AI Agent
@@ -233,7 +388,7 @@ export function SafetyFlowDiagrams() {
           </div>
         </div>
 
-        {/* Diagram 4: Scroll-Scrubbed 6-Layer Quality Funnel */}
+        {/* Diagram 4: Scroll-Scrubbed 6-Layer Quality Funnel (Exact Rail-Center Alignment) */}
         <div className="safety-reveal quality-funnel lg:col-span-5 liquid-glass-panel rounded-[32px] p-7 sm:p-9 flex flex-col justify-between">
           <div className="mb-6">
             <h3
@@ -247,11 +402,11 @@ export function SafetyFlowDiagrams() {
             </p>
           </div>
 
-          <div className="relative pl-7 space-y-3">
-            {/* Vertical Scrubbed Light Beam */}
+          <div className="relative pl-8 space-y-3">
+            {/* Vertical Scrubbed Light Beam centered at x=12px */}
             <div
               aria-hidden="true"
-              className="absolute left-2 top-2 bottom-2 w-px bg-white/10 overflow-hidden"
+              className="absolute left-[11px] top-4 bottom-4 w-[2px] bg-white/10 overflow-hidden rounded-full"
             >
               <div
                 ref={beamRef}
@@ -264,12 +419,13 @@ export function SafetyFlowDiagrams() {
                 key={step.num}
                 className="relative flex items-center justify-between gap-3 rounded-xl bg-white/[0.03] border border-white/[0.08] px-3.5 py-2.5"
               >
+                {/* 10px dot at left=-25px relative to pl-8 (32 - 25 = 7px, center at 7 + 5 = 12px!) */}
                 <span
                   aria-hidden="true"
-                  className={`absolute -left-[25px] w-2.5 h-2.5 rounded-full border ${
+                  className={`absolute -left-[25px] top-1/2 -translate-y-1/2 w-[10px] h-[10px] rounded-full border z-10 ${
                     i === QUALITY_CHECKS.length - 1
-                      ? "bg-emerald-400 border-emerald-300"
-                      : "bg-black border-white/70"
+                      ? "bg-emerald-400 border-emerald-200"
+                      : "bg-black border-white/80"
                   }`}
                 />
                 <div className="flex items-center gap-2.5 min-w-0">

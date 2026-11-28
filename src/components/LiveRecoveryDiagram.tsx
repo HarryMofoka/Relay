@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ensureGsapPlugins, gsap, useGSAP } from "@/lib/gsap";
 import {
   AlertCircle,
@@ -30,6 +30,39 @@ interface CircuitState {
   headline: string;
 }
 
+interface RectBox {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  cx: number;
+  cy: number;
+}
+
+interface MeasuredCircuit {
+  width: number;
+  height: number;
+  steps: RectBox[];
+  backup: RectBox;
+  isDesktop: boolean;
+}
+
+function measureBox(el: HTMLElement, container: DOMRect): RectBox {
+  const r = el.getBoundingClientRect();
+  const left = r.left - container.left;
+  const right = r.right - container.left;
+  const top = r.top - container.top;
+  const bottom = r.bottom - container.top;
+  return {
+    left,
+    right,
+    top,
+    bottom,
+    cx: (left + right) / 2,
+    cy: (top + bottom) / 2,
+  };
+}
+
 const INITIAL_CIRCUIT: CircuitState = {
   s1: "idle",
   s2: "idle",
@@ -38,19 +71,24 @@ const INITIAL_CIRCUIT: CircuitState = {
   s4: "idle",
   s5: "idle",
   rerouteActive: false,
-  headline: "Choose a scenario to watch how RELAY reroutes failures without restarting finished steps.",
+  headline:
+    "Choose a scenario to watch how RELAY reroutes failures without restarting finished steps.",
 };
 
 export function LiveRecoveryDiagram() {
   ensureGsapPlugins();
 
   const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const stepRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const backupRef = useRef<HTMLDivElement>(null);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const [scenario, setScenario] = useState<ScenarioId>("reroute");
   const [circuit, setCircuit] = useState<CircuitState>(INITIAL_CIRCUIT);
   const [running, setRunning] = useState(false);
   const [needsConfirm, setNeedsConfirm] = useState(false);
+  const [geom, setGeom] = useState<MeasuredCircuit | null>(null);
 
   const clearTimers = () => {
     timersRef.current.forEach((t) => clearTimeout(t));
@@ -58,6 +96,54 @@ export function LiveRecoveryDiagram() {
   };
 
   useEffect(() => () => clearTimers(), []);
+
+  const updateGeometry = useCallback(() => {
+    const stage = stageRef.current;
+    const backup = backupRef.current;
+    const els = stepRefs.current;
+    if (!stage || !backup || els.length < 5 || els.some((e) => !e)) return;
+
+    const cRect = stage.getBoundingClientRect();
+    if (cRect.width === 0 || cRect.height === 0) return;
+
+    const measuredSteps = els.slice(0, 5).map((el) => measureBox(el!, cRect));
+    const measuredBackup = measureBox(backup, cRect);
+
+    setGeom({
+      width: cRect.width,
+      height: cRect.height,
+      steps: measuredSteps,
+      backup: measuredBackup,
+      isDesktop: measuredSteps[1].left > measuredSteps[0].right + 4,
+    });
+  }, []);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const raf = requestAnimationFrame(updateGeometry);
+    const ro = new ResizeObserver(() => requestAnimationFrame(updateGeometry));
+    ro.observe(stage);
+    stepRefs.current.forEach((el) => {
+      if (el) ro.observe(el);
+    });
+    if (backupRef.current) ro.observe(backupRef.current);
+
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => requestAnimationFrame(updateGeometry));
+    }
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [updateGeometry]);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(updateGeometry);
+    return () => cancelAnimationFrame(raf);
+  }, [circuit.s3b, updateGeometry]);
 
   useGSAP(
     () => {
@@ -69,6 +155,7 @@ export function LiveRecoveryDiagram() {
           duration: 0.85,
           stagger: 0.12,
           ease: "power3.out",
+          onComplete: updateGeometry,
           scrollTrigger: {
             trigger: sectionRef.current,
             start: "top 80%",
@@ -276,11 +363,27 @@ export function LiveRecoveryDiagram() {
 
   const mainPathLit = (idx: number) => {
     if (idx === 0) return circuit.s1 === "done" || circuit.s1 === "saved";
-    if (idx === 1) return circuit.s2 === "done" || circuit.s2 === "saved";
+    if (idx === 1) return !circuit.rerouteActive && (circuit.s2 === "done" || circuit.s2 === "saved");
     if (idx === 2) return !circuit.rerouteActive && (circuit.s3 === "done" || circuit.s3 === "saved");
     if (idx === 3) return circuit.s4 === "done" || circuit.s4 === "saved";
     return false;
   };
+
+  /* Exact Bypass Entry & Exit Bezier Curves (Desktop) */
+  const bypassPaths = geom?.isDesktop
+    ? (() => {
+        const s2 = geom.steps[1];
+        const s4 = geom.steps[3];
+        const bk = geom.backup;
+        const entryD = `M ${s2.cx} ${s2.bottom} C ${s2.cx} ${bk.cy}, ${
+          s2.cx + (bk.left - s2.cx) * 0.35
+        } ${bk.cy}, ${bk.left} ${bk.cy}`;
+        const exitD = `M ${bk.right} ${bk.cy} C ${
+          bk.right + (s4.cx - bk.right) * 0.65
+        } ${bk.cy}, ${s4.cx} ${bk.cy}, ${s4.cx} ${s4.bottom}`;
+        return { entryD, exitD, s2, s4, bk };
+      })()
+    : null;
 
   return (
     <section
@@ -356,70 +459,189 @@ export function LiveRecoveryDiagram() {
 
       {/* Fluid Circuit Diagram Panel */}
       <div className="recovery-reveal liquid-glass-panel rounded-[32px] p-6 sm:p-10">
-        {/* Main 5-Step Row */}
-        <div className="relative">
-          {/* Desktop Fluid Connector Overlay */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 1000 220"
-            preserveAspectRatio="none"
-            className="hidden md:block absolute inset-x-0 top-0 w-full h-[220px] pointer-events-none z-0"
-          >
-            <defs>
-              <linearGradient id="rerouteGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="rgba(52,211,153,0.45)" />
-                <stop offset="50%" stopColor="rgba(255,255,255,0.95)" />
-                <stop offset="100%" stopColor="rgba(52,211,153,0.85)" />
-              </linearGradient>
-            </defs>
+        <div ref={stageRef} className="relative">
+          {/* 1:1 Pixel-Exact Measured SVG Circuit (Desktop) */}
+          {geom && geom.isDesktop && bypassPaths && (
+            <svg
+              aria-hidden="true"
+              width={geom.width}
+              height={geom.height}
+              viewBox={`0 0 ${geom.width} ${geom.height}`}
+              className="absolute inset-0 pointer-events-none z-20 overflow-visible"
+            >
+              <defs>
+                <linearGradient id="rerouteGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="rgba(52,211,153,0.65)" />
+                  <stop offset="50%" stopColor="rgba(255,255,255,0.95)" />
+                  <stop offset="100%" stopColor="rgba(52,211,153,0.85)" />
+                </linearGradient>
+              </defs>
 
-            {/* Straight step-to-step segments */}
-            {[
-              { x1: 185, x2: 215, idx: 0 },
-              { x1: 385, x2: 415, idx: 1 },
-              { x1: 585, x2: 615, idx: 2 },
-              { x1: 785, x2: 815, idx: 3 },
-            ].map((seg) => (
-              <line
-                key={seg.idx}
-                x1={seg.x1}
-                y1={56}
-                x2={seg.x2}
-                y2={56}
-                stroke={mainPathLit(seg.idx) ? "rgba(110,231,183,0.8)" : "rgba(255,255,255,0.16)"}
-                strokeWidth={mainPathLit(seg.idx) ? "2" : "1.4"}
-                className={mainPathLit(seg.idx) ? "animate-flow-dash" : ""}
+              {/* Exact Horizontal Edge-to-Edge Connectors Between Steps 01 -> 05 */}
+              {[0, 1, 2, 3].map((idx) => {
+                const a = geom.steps[idx];
+                const b = geom.steps[idx + 1];
+                const lit = mainPathLit(idx);
+                const dimmedByReroute = circuit.rerouteActive && (idx === 1 || idx === 2);
+                return (
+                  <g key={idx}>
+                    <line
+                      x1={a.right}
+                      y1={a.cy}
+                      x2={b.left}
+                      y2={b.cy}
+                      stroke={
+                        lit
+                          ? "rgba(110,231,183,0.85)"
+                          : dimmedByReroute
+                          ? "rgba(251,113,133,0.25)"
+                          : "rgba(255,255,255,0.18)"
+                      }
+                      strokeWidth={lit ? "1.8" : "1.4"}
+                      strokeDasharray={dimmedByReroute ? "3 5" : undefined}
+                      className={lit ? "animate-flow-dash" : ""}
+                    />
+                    <circle
+                      cx={a.right}
+                      cy={a.cy}
+                      r="3"
+                      fill={lit ? "#6ee7b7" : "#18181b"}
+                      stroke={lit ? "#ffffff" : "rgba(255,255,255,0.35)"}
+                      strokeWidth="1.1"
+                    />
+                    <circle
+                      cx={b.left}
+                      cy={b.cy}
+                      r="3"
+                      fill={lit ? "#6ee7b7" : "#18181b"}
+                      stroke={lit ? "#ffffff" : "rgba(255,255,255,0.35)"}
+                      strokeWidth="1.1"
+                    />
+                  </g>
+                );
+              })}
+
+              {/* Bypass Entry Curve: Step 02 Bottom -> Backup Agent B Left */}
+              <path
+                id="bypass-entry"
+                d={bypassPaths.entryD}
+                fill="none"
+                stroke={circuit.rerouteActive ? "url(#rerouteGrad)" : "rgba(255,255,255,0.14)"}
+                strokeWidth={circuit.rerouteActive ? "2" : "1.2"}
+                strokeDasharray={circuit.rerouteActive ? undefined : "4 6"}
+                className={circuit.rerouteActive ? "animate-flow-dash" : ""}
               />
-            ))}
 
-            {/* Curved Bypass Reroute Arc: Step 02 -> Backup Agent B -> Step 04 */}
-            <path
-              id="bypass-arc"
-              d="M 355 96 C 370 175, 415 182, 500 182 C 585 182, 630 175, 645 96"
-              fill="none"
-              stroke={circuit.rerouteActive ? "url(#rerouteGrad)" : "rgba(255,255,255,0.12)"}
-              strokeWidth={circuit.rerouteActive ? "2.2" : "1.2"}
-              strokeDasharray={circuit.rerouteActive ? undefined : "5 6"}
-              className={circuit.rerouteActive ? "animate-flow-dash" : ""}
-            />
+              {/* Bypass Exit Curve: Backup Agent B Right -> Step 04 Bottom */}
+              <path
+                id="bypass-exit"
+                d={bypassPaths.exitD}
+                fill="none"
+                stroke={
+                  circuit.s3b === "done"
+                    ? "url(#rerouteGrad)"
+                    : circuit.rerouteActive
+                    ? "rgba(255,255,255,0.45)"
+                    : "rgba(255,255,255,0.14)"
+                }
+                strokeWidth={circuit.rerouteActive ? "2" : "1.2"}
+                strokeDasharray={circuit.rerouteActive ? undefined : "4 6"}
+                className={circuit.rerouteActive ? "animate-flow-dash" : ""}
+              />
 
-            {circuit.rerouteActive && (
-              <circle r="4" fill="#ffffff">
-                <animateMotion dur="1.8s" repeatCount="indefinite">
-                  <mpath href="#bypass-arc" />
-                </animateMotion>
-              </circle>
-            )}
-          </svg>
+              {/* Exact Bypass Port Anchor Dots */}
+              {[
+                { x: bypassPaths.s2.cx, y: bypassPaths.s2.bottom, lit: circuit.rerouteActive },
+                { x: bypassPaths.bk.left, y: bypassPaths.bk.cy, lit: circuit.rerouteActive },
+                { x: bypassPaths.bk.right, y: bypassPaths.bk.cy, lit: circuit.s3b === "done" },
+                { x: bypassPaths.s4.cx, y: bypassPaths.s4.bottom, lit: circuit.s3b === "done" },
+              ].map((pt, idx) => (
+                <circle
+                  key={idx}
+                  cx={pt.x}
+                  cy={pt.y}
+                  r="3.2"
+                  fill={pt.lit ? "#6ee7b7" : "#18181b"}
+                  stroke={pt.lit ? "#ffffff" : "rgba(255,255,255,0.35)"}
+                  strokeWidth="1.1"
+                />
+              ))}
 
-          {/* 5 Step Nodes */}
-          <div className="relative z-10 grid grid-cols-1 md:grid-cols-5 gap-4">
-            {mainSteps.map((step) => {
+              {/* Animated Traveling Orbs along Bypass Curves */}
+              {circuit.rerouteActive && (
+                <>
+                  <circle r="3.4" fill="#ffffff">
+                    <animateMotion dur="1.4s" repeatCount="indefinite">
+                      <mpath href="#bypass-entry" />
+                    </animateMotion>
+                  </circle>
+                  <circle r="3.4" fill="#6ee7b7">
+                    <animateMotion dur="1.4s" repeatCount="indefinite" begin="0.7s">
+                      <mpath href="#bypass-exit" />
+                    </animateMotion>
+                  </circle>
+                </>
+              )}
+            </svg>
+          )}
+
+          {/* Stacked Vertical Mobile Connectors */}
+          {geom && !geom.isDesktop && (
+            <svg
+              aria-hidden="true"
+              width={geom.width}
+              height={geom.height}
+              viewBox={`0 0 ${geom.width} ${geom.height}`}
+              className="absolute inset-0 pointer-events-none z-20"
+            >
+              {[0, 1, 2, 3].map((idx) => {
+                const a = geom.steps[idx];
+                const b = geom.steps[idx + 1];
+                const lit = mainPathLit(idx);
+                return (
+                  <g key={idx}>
+                    <line
+                      x1={a.cx}
+                      y1={a.bottom}
+                      x2={b.cx}
+                      y2={b.top}
+                      stroke={lit ? "rgba(110,231,183,0.8)" : "rgba(255,255,255,0.2)"}
+                      strokeWidth="1.5"
+                      className={lit ? "animate-flow-dash" : ""}
+                    />
+                    <circle
+                      cx={a.cx}
+                      cy={a.bottom}
+                      r="3"
+                      fill={lit ? "#6ee7b7" : "#18181b"}
+                      stroke="rgba(255,255,255,0.45)"
+                      strokeWidth="1"
+                    />
+                    <circle
+                      cx={b.cx}
+                      cy={b.top}
+                      r="3"
+                      fill={lit ? "#6ee7b7" : "#18181b"}
+                      stroke="rgba(255,255,255,0.45)"
+                      strokeWidth="1"
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+          )}
+
+          {/* 5 Step Nodes with Generous Horizontal Gutters */}
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-5 gap-6 md:gap-7">
+            {mainSteps.map((step, index) => {
               const Icon = step.icon;
               const badge = badgeLabel(step.state);
               return (
                 <div
                   key={step.id}
+                  ref={(el) => {
+                    stepRefs.current[index] = el;
+                  }}
                   className={`liquid-glass-node rounded-2xl border p-4 transition-all duration-400 ${nodeStyle(
                     step.state
                   )}`}
@@ -446,14 +668,15 @@ export function LiveRecoveryDiagram() {
           </div>
 
           {/* Curved Bypass Lane: Backup Agent B */}
-          <div className="relative z-10 mt-6 md:mt-10 flex justify-center">
+          <div className="relative z-10 mt-7 md:mt-14 flex justify-center">
             <div
+              ref={backupRef}
               className={`liquid-glass-node rounded-2xl border px-5 py-3.5 flex items-center gap-4 max-w-sm w-full transition-all duration-500 ${
                 circuit.s3b === "active"
-                  ? "border-white/55 shadow-[0_0_36px_-6px_rgba(255,255,255,0.3)] scale-[1.02]"
+                  ? "border-white/55 shadow-[0_0_36px_-6px_rgba(255,255,255,0.3)]"
                   : circuit.s3b === "done"
                   ? "border-emerald-400/45"
-                  : "border-dashed border-white/15 opacity-55"
+                  : "border-dashed border-white/15 opacity-60"
               }`}
             >
               <div
