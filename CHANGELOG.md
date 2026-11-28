@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed — Plain-Language Landing Copy & Zero Blockchain Terminology (`2026-11-29`)
+- Audited all 10 React landing sections and standalone `relay-hero.html` from a non-blockchain user perspective and replaced all crypto-sounding or protocol-heavy terms (`contracts`, `tokens`, `epoch`, `vault`, `pool`, `proof`, `signed`, `checksum`, `tamper-evident`, `append-only`, `DAG`, `ACID`, `idempotent`, `fencing`, `leases`, `off-chain`, `wallet`, `crypto.randomUUID()`) with clear everyday workflow language (`SDK & Docs`, `Stale-Result Protection`, `attempt #1/#2`, `Encrypted API Key Manager`, `Team, Agents & Tools`, `Six Independent Checks`, `APPROVED`, `ALL CHECKS OK`, `ONE-TIME WRITE`, `Duplicate-Safe`, `step-by-step workflow`).
+- Documented the public site plain-language copy standard in `docs/design/DESIGN_SYSTEM.md` and re-verified `npm run typecheck`, `npm run lint`, and `npm run build` (`exit 0`).
+
 ### Changed & Added — Obsidian & Molten Solar Ember Landing Redesign + Git Initialization (`2026-11-29`)
 - Initialized local Git repository on `main` (baseline commit `ee5c56e`).
 - Converted standalone `relay-hero.html` into React (`src/components/SolarHero.tsx` + proportional `894×541` CSS stage in `src/app/globals.css`), preserving the CloudFront molten solar-ring glow plate, 4-second loop video (`0.8s` fade-in on first frame, reduced-motion guard), `~1.9s` Web Animations entrance, ember-glass mobile dropdown, and interactive walkthrough/login modal.

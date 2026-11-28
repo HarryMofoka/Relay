@@ -19,15 +19,15 @@ const MODAL_CONTENT: Record<
     steps: [
       {
         label: "01. Plan & Approve:",
-        text: "Turn plain-language goals into an acyclic workflow graph with explicit human sign-off before execution starts.",
+        text: "Turn plain-language goals into a clear step-by-step workflow with explicit human approval before anything runs.",
       },
       {
-        label: "02. Verify Independently:",
-        text: "Check every task output against strict schemas, deterministic business rules, and human approval desks.",
+        label: "02. Check Every Output:",
+        text: "Validate each step against strict data formats, business rules, and human review desks before moving forward.",
       },
       {
         label: "03. Recover Without Restart:",
-        text: "Completed steps stay preserved while crashed or timed-out tasks safely reassign and continue downstream.",
+        text: "Completed steps stay safely saved while crashed or timed-out tasks reassign and continue downstream.",
       },
     ],
     cta: "Jump to Live Recovery Simulator",
@@ -35,15 +35,15 @@ const MODAL_CONTENT: Record<
   },
   start: {
     title: "Start Free with RELAY",
-    copy: "Spin up a workspace to coordinate humans, internal APIs, and least-privilege AI agents without fragile glue scripts.",
+    copy: "Spin up a workspace to coordinate people, business APIs, and guarded AI agents without fragile glue scripts.",
     steps: [
       {
-        label: "No Fragile Retries:",
-        text: "Non-idempotent API writes halt safely on ambiguous timeouts instead of double-charging or double-sending.",
+        label: "No Duplicate Runs:",
+        text: "One-time API actions (like billing or publishing) pause safely on timeouts instead of double-charging or double-sending.",
       },
       {
-        label: "Server-Side Secret Proxy:",
-        text: "Your OAuth tokens and API keys stay encrypted server-side—never exposed to AI prompts or browser storage.",
+        label: "Encrypted Credential Manager:",
+        text: "Your API keys and account credentials stay encrypted on the server—never exposed to AI prompts or browser storage.",
       },
     ],
     cta: "Request Early Access",
@@ -51,11 +51,11 @@ const MODAL_CONTENT: Record<
   },
   login: {
     title: "Sign in to RELAY",
-    copy: "Authenticated sessions protect your workspaces, human approval queues, and isolated integration credentials.",
+    copy: "Protected team sessions secure your workspaces, human approval queues, and connected app credentials.",
     steps: [
       {
         label: "Workspace Isolation:",
-        text: "Role-based permissions keep every team, approval checkpoint, and audit trail cleanly separated.",
+        text: "Role-based permissions keep every team, approval step, and activity log cleanly separated.",
       },
     ],
     cta: "Request Sandbox Invite",
@@ -419,7 +419,7 @@ export function SolarHero() {
         <div className="solar-content">
           <div className="solar-badge" data-anim="badge">
             <span className="solar-badge-chip">New</span>
-            <span>Fault-Tolerant Workflows</span>
+            <span>Resilient AI Workflows</span>
             <svg className="solar-badge-sun" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <circle cx="12" cy="12" r="4.5" />
               <g stroke="currentColor" strokeWidth="2" strokeLinecap="round">

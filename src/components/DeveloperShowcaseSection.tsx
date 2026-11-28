@@ -8,79 +8,78 @@ type CodeTab = "manifest" | "sdk" | "guardrails";
 
 const CODE_SNIPPETS: Record<CodeTab, { label: string; file: string; code: string }> = {
   manifest: {
-    label: "Workflow Manifest",
-    file: "client-onboarding.dag.json",
+    label: "Workflow Blueprint",
+    file: "client-onboarding.workflow.json",
     code: `{
   "workflow": "enterprise_client_onboarding",
-  "authoring_mode": "AI_ASSISTED",
-  "requires_human_plan_approval": true,
-  "tasks": [
+  "created_with": "AI_ASSISTED",
+  "require_human_approval_to_start": true,
+  "steps": [
     {
-      "key": "extract_dossier",
-      "capability": "docs.extract_entities@1.4.0",
-      "side_effect_class": "NONE",
-      "verification": ["json_schema", "deterministic_rules"],
-      "retry_policy": { "max_attempts": 3, "backoff": "exponential_jitter" }
+      "id": "extract_dossier",
+      "action": "docs.extract_entities@1.4.0",
+      "action_safety": "READ_ONLY",
+      "checks": ["json_format", "business_rules"],
+      "retries": { "max_attempts": 3, "backoff": "smart_delay" }
     },
     {
-      "key": "legal_signoff",
-      "depends_on": ["extract_dossier"],
-      "capability": "human.approval@1.0.0",
-      "timeout_policy": "ESCALATE"
+      "id": "legal_signoff",
+      "after": ["extract_dossier"],
+      "action": "human.approval@1.0.0",
+      "on_timeout": "ESCALATE_TO_BACKUP"
     },
     {
-      "key": "provision_crm_billing",
-      "depends_on": ["legal_signoff"],
-      "capability": "billing.provision@2.1.0",
-      "side_effect_class": "NON_IDEMPOTENT_EXTERNAL",
-      "auto_retry_on_ambiguous_timeout": false
+      "id": "provision_crm_billing",
+      "after": ["legal_signoff"],
+      "action": "billing.provision@2.1.0",
+      "action_safety": "ONE_TIME_ACTION",
+      "auto_retry_on_timeout": false
     }
   ]
 }`,
   },
   sdk: {
     label: "TypeScript SDK",
-    file: "activate-workflow.ts",
-    code: `import { RelayClient } from "@relay/sdk"; // Proposed SDK contract
+    file: "launch-workflow.ts",
+    code: `import { RelayClient } from "@relay/sdk"; // RELAY TypeScript SDK
 
 const relay = new RelayClient({ workspaceId: "ws_ops_prod" });
 
-// 1. Draft from plain-language intent (never auto-executes)
+// 1. Draft from plain-language goal (never runs automatically)
 const draft = await relay.workflows.plan({
-  objective: "Verify enterprise dossier, get legal signoff, provision CRM",
-  idempotencyKey: crypto.randomUUID(),
+  objective: "Verify enterprise dossier, get legal sign-off, set up CRM",
+  requestId: "req_onboarding_8841",
 });
 
-// 2. Deterministic pre-flight validation (cycle + schema check)
-const validated = await relay.workflows.validate(draft.workflowId, {
-  expectedVersion: draft.version,
+// 2. Automatic pre-flight check (step order + data formats)
+const checked = await relay.workflows.validate(draft.workflowId, {
+  version: draft.version,
 });
 
-// 3. Explicit authenticated human approval starts execution
-const active = await relay.workflows.activate(validated.workflowId, {
-  expectedVersion: validated.version,
-  humanPlanApprovalAcknowledged: true,
+// 3. Explicit human approval launches the workflow
+const active = await relay.workflows.start(checked.workflowId, {
+  version: checked.version,
+  approvedByHuman: true,
 });`,
   },
   guardrails: {
     label: "Agent Guardrails",
     file: "agent-policy.json",
     code: `{
-  "executor_type": "AI_AGENT",
-  "trust_status": "VERIFIED",
-  "credential_access": "SERVER_SIDE_PROXY_ONLY",
+  "worker_type": "AI_AGENT",
+  "status": "APPROVED",
+  "credential_access": "ENCRYPTED_BRIDGE_ONLY",
   "allowed_tools": [
     "docs.read_uploaded_pdf",
     "crm.lookup_account"
   ],
   "limits": {
-    "max_iterations": 8,
-    "max_tokens_per_attempt": 16000,
-    "max_cost_usd_per_attempt": 0.45,
-    "lease_duration_sec": 60
+    "max_loops": 8,
+    "max_cost_usd_per_step": 0.45,
+    "step_timeout_seconds": 60
   },
-  "on_policy_violation": "HALT_IMMEDIATELY_NO_AUTO_RETRY",
-  "trust_model_confidence_as_proof": false
+  "on_policy_violation": "PAUSE_AND_ALERT_TEAM",
+  "require_independent_checks": true
 }`,
   },
 };
@@ -88,23 +87,23 @@ const active = await relay.workflows.activate(validated.workflowId, {
 const SAFETY_PILLS = [
   {
     icon: KeyRound,
-    title: "Monotonic Fencing Tokens",
-    body: "Late callbacks from a crashed Attempt #1 are cleanly rejected so they can never overwrite Attempt #2.",
+    title: "Stale-Result Protection",
+    body: "Late replies from a crashed Attempt #1 are cleanly ignored so they can never overwrite Attempt #2.",
   },
   {
     icon: Lock,
-    title: "Zero-Secret AI Proxy",
-    body: "OAuth refresh tokens stay encrypted server-side. Agents invoke allowlisted tools—never raw credentials.",
+    title: "Protected AI Credentials",
+    body: "API keys and account credentials stay encrypted on the server. Agents call approved tools—never raw keys.",
   },
   {
     icon: ShieldCheck,
-    title: "No Blind Side-Effect Retries",
-    body: "Ambiguous timeouts on non-idempotent APIs pause safely instead of double-charging or double-sending.",
+    title: "No Blind Action Retries",
+    body: "If a one-time API call (like billing or email) times out, RELAY pauses safely instead of running it twice.",
   },
   {
     icon: Smartphone,
-    title: "Honest Offline PWA",
-    body: "Draft workflows and view synced summaries offline—while blocking unconfirmed offline approvals.",
+    title: "Honest Offline Mode",
+    body: "Draft workflows and view saved summaries offline—while waiting for a live connection before approving actions.",
   },
 ];
 
@@ -154,15 +153,15 @@ export function DeveloperShowcaseSection() {
     >
       <div className="dev-reveal max-w-3xl mb-14">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-display uppercase tracking-widest text-orange-300 bg-orange-500/10 border border-orange-400/25 px-3.5 py-1 rounded-full">
-          <Code2 className="w-3.5 h-3.5" /> Developer-First Contracts
+          <Code2 className="w-3.5 h-3.5" /> Developer-First API &amp; SDK
         </span>
         <h2 className="font-display text-3xl sm:text-5xl tracking-tight text-white mt-4 leading-tight">
-          Explicit schemas, strict guardrails,{" "}
+          Clear blueprints, strict guardrails,{" "}
           <span className="text-zinc-400">zero black boxes.</span>
         </h2>
         <p className="text-zinc-400 text-base mt-4 leading-relaxed">
-          Inspect how RELAY separates planning, deterministic validation, and least-privilege agent
-          execution using clean JSON and TypeScript contracts.
+          See how RELAY separates planning, pre-flight checks, and guarded AI actions using clean
+          JSON blueprints and a straightforward TypeScript SDK.
         </p>
       </div>
 
@@ -219,8 +218,8 @@ export function DeveloperShowcaseSection() {
 
           {/* IDE Status Footer */}
           <div className="px-6 py-3 bg-black/70 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-zinc-500">
-            <span>Contract: /api/v1 (Proposed)</span>
-            <span className="text-emerald-400">Schema Validated ✓</span>
+            <span>API Spec: /api/v1 (Preview)</span>
+            <span className="text-emerald-400">Blueprint Valid ✓</span>
           </div>
         </div>
 

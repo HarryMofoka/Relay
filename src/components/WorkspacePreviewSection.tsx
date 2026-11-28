@@ -32,7 +32,7 @@ export function WorkspacePreviewSection() {
   const [activeTab, setActiveTab] = useState<SidebarTab>("workflows");
   const [pipelineStage, setPipelineStage] = useState<PipelineStage>("awaiting_approval");
   const [inspectOpen, setInspectOpen] = useState(false);
-  const [revisionTag, setRevisionTag] = useState("rev_8841.2");
+  const [revisionTag, setRevisionTag] = useState("v2");
 
   useGSAP(
     () => {
@@ -59,7 +59,7 @@ export function WorkspacePreviewSection() {
     if (pipelineStage !== "awaiting_approval") return;
     setInspectOpen(false);
     setPipelineStage("dispatching");
-    setRevisionTag("rev_8841.3");
+    setRevisionTag("v3");
 
     if (step2Ref.current) {
       gsap.fromTo(
@@ -71,7 +71,7 @@ export function WorkspacePreviewSection() {
 
     setTimeout(() => {
       setPipelineStage("completed");
-      setRevisionTag("rev_8841.4");
+      setRevisionTag("v4");
       if (step3Ref.current) {
         gsap.fromTo(
           step3Ref.current,
@@ -85,7 +85,7 @@ export function WorkspacePreviewSection() {
   const handleResetDemo = () => {
     setPipelineStage("awaiting_approval");
     setInspectOpen(false);
-    setRevisionTag("rev_8841.2");
+    setRevisionTag("v2");
   };
 
   return (
@@ -373,7 +373,7 @@ export function WorkspacePreviewSection() {
                           </>
                         ) : (
                           <span className="text-[11px] text-emerald-300 font-mono bg-emerald-500/15 px-2.5 py-1 rounded-md">
-                            SIGNED
+                            APPROVED
                           </span>
                         )}
                       </div>
@@ -384,18 +384,18 @@ export function WorkspacePreviewSection() {
                       <div className="p-3.5 rounded-xl bg-black border border-orange-400/25 text-[11px] font-mono space-y-1.5 text-zinc-300">
                         <div className="flex flex-wrap items-center justify-between text-amber-300">
                           <span className="flex items-center gap-1.5 font-semibold">
-                            <ShieldCheck className="w-3.5 h-3.5" /> Verification Gate Summary
+                            <ShieldCheck className="w-3.5 h-3.5" /> Safety Check Summary
                           </span>
-                          <span className="text-zinc-500">side_effect: NON_IDEMPOTENT_API</span>
+                          <span className="text-zinc-500">safety: ONE_TIME_ACTION</span>
                         </div>
                         <div>
-                          • Gate 1 (JSON Schema): <span className="text-emerald-400">PASSED</span>{" "}
+                          • Check 1 (Data Format): <span className="text-emerald-400">PASSED</span>{" "}
                           (14/14 required fields validated)
                         </div>
                         <div>
-                          • Gate 2 (Policy Rule):{" "}
+                          • Check 2 (Approval Policy):{" "}
                           <span className="text-amber-300">HUMAN CHECK REQUIRED</span> — External
-                          billing provisioning pauses until approved
+                          billing setup pauses until approved
                         </div>
                       </div>
                     )}
@@ -441,7 +441,7 @@ export function WorkspacePreviewSection() {
                             {pipelineStage === "awaiting_approval"
                               ? "Blocked until Step 2 human approval completes"
                               : pipelineStage === "dispatching"
-                              ? "Calling CRM & Billing connectors via Scoped Secret Proxy..."
+                              ? "Calling CRM & Billing apps via Encrypted Credential Bridge..."
                               : "Provisioned cleanly • HTTP 200 • Zero duplicate accounts created"}
                           </div>
                         </div>
@@ -456,9 +456,9 @@ export function WorkspacePreviewSection() {
                         }`}
                       >
                         {pipelineStage === "awaiting_approval"
-                          ? "Blocked by #2"
+                          ? "Waiting on #2"
                           : pipelineStage === "dispatching"
-                          ? "Running • Lease #1"
+                          ? "Running • Step 3/3"
                           : "Completed"}
                       </span>
                     </div>
@@ -472,11 +472,11 @@ export function WorkspacePreviewSection() {
                     <div>
                       <h3 className="font-display text-base text-white">Ready &amp; Queued Tasks</h3>
                       <p className="text-xs text-zinc-400">
-                        Atomic lease claiming guarantees no task ever runs twice simultaneously
+                        Exclusive task locking ensures two workers never duplicate the same step
                       </p>
                     </div>
                     <span className="text-[11px] font-mono bg-white/5 text-zinc-300 px-2.5 py-1 rounded-full border border-white/10">
-                      ATOMIC LEASES
+                      SINGLE OWNER LOCK
                     </span>
                   </div>
                   {[
@@ -527,39 +527,39 @@ export function WorkspacePreviewSection() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between pb-3 border-b border-white/10">
                     <div>
-                      <h3 className="font-display text-base text-white">Verified Executor Pool</h3>
+                      <h3 className="font-display text-base text-white">Team, Agents &amp; Tools</h3>
                       <p className="text-xs text-zinc-400">
-                        Humans, AI agents, and internal API connectors under strict permissions
+                        People, AI agents, and internal business APIs running under clear permissions
                       </p>
                     </div>
                     <span className="text-[11px] bg-emerald-500/15 text-emerald-300 px-2.5 py-1 rounded-full font-medium">
-                      9 Healthy • 0 Revoked
+                      9 Active • All Healthy
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {[
                       {
                         name: "Document Extraction Agent",
-                        cap: "docs.extract@1.4.0",
+                        cap: "docs.extract • v1.4",
                         budget: "$0.18 / $2.00 cap",
                         icon: Sparkles,
                       },
                       {
-                        name: "Warm Fallback Model",
-                        cap: "docs.extract@1.4.0",
+                        name: "Backup AI Model",
+                        cap: "docs.extract • v1.4",
                         budget: "Auto-Failover Ready",
                         icon: Cpu,
                       },
                       {
                         name: "Legal Compliance Desk",
-                        cap: "approval.legal@1.0",
+                        cap: "approval.legal • v1.0",
                         budget: "3 Authorized Reviewers",
                         icon: ShieldCheck,
                       },
                       {
                         name: "CRM & Billing Connector",
-                        cap: "billing.provision@2.1",
-                        budget: "SSRF Filtered • Vault Proxy",
+                        cap: "billing.provision • v2.1",
+                        budget: "Encrypted API Bridge",
                         icon: CheckCircle2,
                       },
                     ].map((agent) => {
@@ -646,14 +646,14 @@ export function WorkspacePreviewSection() {
                 <div className="flex items-center gap-4">
                   <span className="flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-orange-400" />
-                    Execution engine: <strong className="text-white">Idempotent Safe</strong>
+                    Duplicate protection: <strong className="text-white">Active</strong>
                   </span>
                   <span>
                     Retries: <strong className="text-white">0 required</strong>
                   </span>
                 </div>
                 <span className="text-[11px] font-mono text-zinc-500">
-                  Audit checkpoint: {revisionTag}
+                  Saved snapshot: {revisionTag}
                 </span>
               </div>
             </div>

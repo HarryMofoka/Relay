@@ -4,46 +4,46 @@ import { useRef } from "react";
 import { ensureGsapPlugins, gsap, useGSAP } from "@/lib/gsap";
 import { GitBranch, KeyRound, Layers, ShieldCheck } from "lucide-react";
 
-const PROTOCOL_STAGES = [
+const WORKFLOW_STAGES = [
   {
     num: "01",
-    tag: "PLANNING & VALIDATION",
-    title: "Plain English to Validated Execution Graph",
+    tag: "PLANNING & APPROVAL",
+    title: "Plain English to Ready-to-Run Steps",
     description:
-      "Describe your goal naturally or author a workflow manifest directly. AI proposes a draft graph—never silently running it. RELAY runs cycle detection, verifies input/output JSON Schemas, and requires explicit human approval before launch.",
-    highlights: ["Mandatory human plan approval", "Zero cyclic dependencies", "Pre-flight schema checks"],
+      "Describe your goal naturally or write a workflow blueprint directly. AI drafts a clear step-by-step plan—never launching it behind your back. RELAY checks step order, validates data formats, and waits for human approval before launch.",
+    highlights: ["Mandatory human plan approval", "Automatic loop & error checks", "Pre-flight format validation"],
     icon: GitBranch,
-    metric: "O(V + E) Pre-Flight Validation",
+    metric: "Instant Pre-Flight Check",
   },
   {
     num: "02",
-    tag: "EXECUTION & ISOLATION",
-    title: "Lease-Bound Multi-Executor Dispatch",
+    tag: "SAFE EXECUTION & SECURITY",
+    title: "Protected Multi-Team & AI Task Routing",
     description:
-      "Tasks are claimed atomically via database row locks with bounded heartbeat leases and monotonic fencing tokens. AI agents invoke external tools exclusively through RELAY's Credential Proxy—never seeing raw OAuth secrets.",
-    highlights: ["Atomic single-owner leases", "Zero raw secrets to AI", "Explicit tool allowlists"],
+      "Each step is locked to one active worker or AI agent at a time, with automatic health checks that catch stalls fast. AI agents call external apps through RELAY's Encrypted Credential Bridge—never seeing your raw API keys.",
+    highlights: ["One active owner per task", "AI never sees raw API keys", "Strict per-step tool allowlists"],
     icon: KeyRound,
-    metric: "Effectively-Once State Control",
+    metric: "Duplicate-Safe Execution",
   },
   {
     num: "03",
-    tag: "INDEPENDENT VERIFICATION",
-    title: "Six-Gate Proof Before Downstream Runs",
+    tag: "INDEPENDENT QUALITY CHECKS",
+    title: "Six Independent Checks Before Moving On",
     description:
-      "RELAY never treats an executor's self-report or an AI confidence score as completion proof. Outputs pass deterministic checks—JSON Schema, business assertions, file checksums, external API verification, and human sign-off—before unlocking next steps.",
-    highlights: ["AI confidence ignored as proof", "Artifact checksum validation", "Escalating approval SLAs"],
+      "RELAY never takes an AI model's confidence score at face value. Every output passes clear checks—data format validation, business rules, file integrity, external API confirmation, and human review—before unlocking the next step.",
+    highlights: ["Independent output checks", "File & format integrity checks", "Escalating human approval SLAs"],
     icon: ShieldCheck,
-    metric: "6 Ordered Verification Gates",
+    metric: "6 Ordered Quality Checks",
   },
   {
     num: "04",
-    tag: "RECOVERY & AUDITABILITY",
-    title: "Partial-Failure Healing & Complete Audit Trail",
+    tag: "RECOVERY & VISIBILITY",
+    title: "Automatic Recovery & Complete Activity History",
     description:
-      "Crashed workers, expired leases, and flaky APIs recover automatically via exponential backoff or fallback executors while keeping previously verified tasks intact. Every state transition, approval, and recovery writes to an append-only audit log.",
-    highlights: ["Preserves completed work", "Blocks unsafe duplicate retries", "Append-only team audit trail"],
+      "Crashed workers, stalled agents, and flaky APIs recover automatically using smart retries or backup agents while keeping finished steps intact. Every status change, approval, and recovery is saved in a searchable team activity log.",
+    highlights: ["Preserves finished work", "Blocks unsafe duplicate retries", "Complete team activity log"],
     icon: Layers,
-    metric: "Durable Crash-Safe State",
+    metric: "Crash-Safe Progress Saving",
   },
 ];
 
@@ -100,10 +100,10 @@ export function ArchitectureJourney() {
     >
       <div className="max-w-3xl mb-16">
         <span className="text-[11px] font-display uppercase tracking-widest text-orange-300 bg-orange-500/10 border border-orange-400/25 px-3.5 py-1 rounded-full">
-          Execution Architecture
+          How It Works
         </span>
         <h2 className="font-display text-3xl sm:text-5xl tracking-tight text-white mt-4 leading-tight">
-          Built like distributed systems infrastructure,{" "}
+          Built with enterprise-grade reliability,{" "}
           <span className="text-zinc-400">designed for everyday teams.</span>
         </h2>
       </div>
@@ -121,7 +121,7 @@ export function ArchitectureJourney() {
         </div>
 
         <div className="space-y-8">
-          {PROTOCOL_STAGES.map((stage) => {
+          {WORKFLOW_STAGES.map((stage) => {
             const Icon = stage.icon;
             return (
               <div

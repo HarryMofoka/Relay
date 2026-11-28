@@ -69,14 +69,14 @@ export function BentoSection() {
       {/* Section Header */}
       <div className="bento-header max-w-3xl mb-14">
         <span className="text-[11px] font-display uppercase tracking-widest text-orange-300 bg-orange-500/10 border border-orange-400/25 px-3.5 py-1 rounded-full">
-          Multi-Executor Core
+          Core Platform
         </span>
         <h2 className="font-display text-3xl sm:text-5xl tracking-tight text-white mt-4 leading-tight">
           Engineered for complete workflow resilience
         </h2>
         <p className="text-zinc-400 text-base sm:text-lg mt-4 leading-relaxed">
-          Unlike fragile trigger-action scripts, RELAY manages the entire lifecycle with automatic
-          failure recovery, independent validation, and explicit human oversight.
+          Unlike fragile automation scripts, RELAY manages the entire workflow with automatic
+          failure recovery, independent output checks, and clear human oversight.
         </p>
       </div>
 
@@ -114,11 +114,11 @@ export function BentoSection() {
             </div>
 
             <h3 className="font-display text-2xl tracking-tight text-white mb-3">
-              Deterministic execution &amp; rapid recovery
+              Predictable runs &amp; rapid recovery
             </h3>
             <p className="text-zinc-400 text-sm leading-relaxed">
-              When an API times out or an AI agent returns malformed JSON, RELAY isolates the fault,
-              preserves verified upstream outputs, and routes safe recovery paths automatically.
+              When an API times out or an AI agent returns bad data, RELAY isolates that step,
+              keeps finished work intact, and routes a safe recovery automatically.
             </p>
           </div>
 
@@ -149,7 +149,7 @@ export function BentoSection() {
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-2.5">
                 <span className="text-xs bg-orange-500/10 text-amber-200 px-3 py-1 rounded-full border border-orange-400/25">
-                  Zero-Secret AI Proxy
+                  Protected AI Credentials
                 </span>
                 <span className="text-xs bg-white/5 text-zinc-300 px-3 py-1 rounded-full border border-white/10">
                   Strict Workspace Isolation
@@ -160,7 +160,7 @@ export function BentoSection() {
             {/* Interactive Verification Module */}
             <div className="w-full md:w-64 bg-black/60 rounded-2xl p-4 border border-white/10 shadow-lg relative z-10">
               <p className="text-xs text-zinc-300 font-medium mb-3 leading-relaxed">
-                Every output artifact is independently validated before downstream tasks unlock.
+                Every output file is independently checked before the next step unlocks.
               </p>
               <div className="space-y-2">
                 <div className="bg-white/[0.04] p-2.5 rounded-lg text-[11px] text-zinc-300 flex items-center justify-between border border-white/5">
@@ -170,7 +170,7 @@ export function BentoSection() {
                       simState === "done" ? "text-emerald-400" : "text-orange-300"
                     }`}
                   >
-                    {simState === "done" ? "CHECKSUM OK" : "55 Files"}
+                    {simState === "done" ? "ALL CHECKS OK" : "55 Files"}
                   </span>
                 </div>
                 <button
@@ -202,21 +202,21 @@ export function BentoSection() {
                   <Zap className="w-5 h-5" />
                 </div>
                 <h3 className="font-display text-2xl text-white mb-2">
-                  Plain English to execution graph
+                  Plain English to ready-to-run steps
                 </h3>
                 <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed">
-                  Describe outcomes naturally or author workflows manually. RELAY validates acyclic
-                  dependencies, input/output schemas, and spend caps before anything runs.
+                  Describe goals naturally or build workflows manually. RELAY checks step order,
+                  data formats, and budget limits before anything runs.
                 </p>
               </div>
               <div className="mt-6 pt-4 border-t border-white/10">
                 <div className="space-y-2 text-xs">
                   <div className="flex items-center justify-between text-zinc-200 bg-black/50 p-2.5 rounded-xl border border-white/10">
-                    <span>Parse intent schema</span>
+                    <span>Check workflow structure</span>
                     <span className="text-emerald-400 text-[11px] font-mono">12ms</span>
                   </div>
                   <div className="flex items-center justify-between text-zinc-200 bg-black/50 p-2.5 rounded-xl border border-white/10">
-                    <span>Enforce human activation gate</span>
+                    <span>Require human approval to launch</span>
                     <span className="text-[#FAD53E] text-[11px] font-mono">Required</span>
                   </div>
                 </div>
@@ -258,10 +258,10 @@ export function BentoSection() {
                 {proofExpanded && (
                   <div className="bg-black p-2.5 rounded-xl text-[10px] font-mono border border-orange-400/25 space-y-1 text-zinc-300">
                     <div className="text-amber-300 flex items-center gap-1.5">
-                      <Shield className="w-3 h-3" /> Append-Only Audit Record
+                      <Shield className="w-3 h-3" /> Approval Activity Record
                     </div>
-                    <div className="truncate text-zinc-400">event_id: aud_0193c9d1_8841</div>
-                    <div className="text-emerald-400">actor: Legal_Lead • rationale logged</div>
+                    <div className="truncate text-zinc-400">entry_id: log_8841_legal</div>
+                    <div className="text-emerald-400">reviewer: Legal Lead • note saved</div>
                   </div>
                 )}
                 <button
@@ -269,7 +269,7 @@ export function BentoSection() {
                   onClick={() => setProofExpanded((v) => !v)}
                   className="w-full py-2 bg-white text-[#030103] hover:shadow-[0_0_20px_rgba(255,140,40,0.65)] text-xs font-display rounded-xl transition-all cursor-pointer"
                 >
-                  {proofExpanded ? "Close Audit Trail" : "Inspect Audit Trail"}
+                  {proofExpanded ? "Close Activity Log" : "View Activity Log"}
                 </button>
               </div>
             </div>

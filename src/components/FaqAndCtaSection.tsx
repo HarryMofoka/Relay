@@ -7,19 +7,19 @@ import { ArrowRight, CheckCircle2, ChevronDown } from "lucide-react";
 const FAQS = [
   {
     q: "How is RELAY different from Zapier, Make, or n8n?",
-    a: "Simple trigger-action builders work well on the happy path, but collapse when step 4 fails after step 3 already ran or when an AI agent returns bad output. RELAY provides a deterministic state machine, lease-bound fencing tokens, independent verification gates, and partial-failure recovery that preserves completed tasks.",
+    a: "Simple trigger-action tools work great when everything goes right, but break down when step 4 fails after step 3 already ran or when an AI agent returns bad data. RELAY gives you a step-by-step workflow engine with exclusive task locks, independent quality checks, and automatic recovery that keeps completed steps intact.",
   },
   {
-    q: "Can AI agents silently launch workflows or read my API credentials?",
-    a: "Never. AI planning outputs draft proposals only—explicit human approval is required before an AI-generated workflow can activate. During execution, agents invoke allowlisted tools through a server-side Secret Proxy and never receive raw OAuth refresh tokens or API keys.",
+    q: "Can AI agents silently launch workflows or read my API keys?",
+    a: "Never. AI planning only creates draft workflows—explicit human approval is required before an AI-built workflow can run. During execution, agents call approved tools through an encrypted server-side bridge and never see your raw API keys or login credentials.",
   },
   {
     q: "Can RELAY coordinate our existing SaaS tools, internal APIs, and human teams?",
-    a: "Yes. Every human desk, REST endpoint, webhook, MCP server, or AI model registers as a typed capability with explicit input/output JSON Schemas and permission scopes—so your team coordinates everything through one unified control plane.",
+    a: "Yes. Every human review desk, REST API, webhook, tool integration, or AI model connects with clear data formats and permission limits—so your team manages everything from one unified workspace.",
   },
   {
     q: "What happens if a payment or publishing API times out mid-request?",
-    a: "Every task declares a side-effect class (NONE, IDEMPOTENT_EXTERNAL, or NON_IDEMPOTENT_EXTERNAL). If a non-idempotent external call times out ambiguously, RELAY refuses blind auto-retry, preserves all completed upstream tasks, and alerts an operator to verify safely.",
+    a: "Every step declares a safety level (read-only, safe to retry, or one-time action). If a one-time external call like a payment or publish times out, RELAY refuses to blindly retry it, preserves every completed step before it, and alerts your team to confirm safely.",
   },
 ];
 
@@ -130,8 +130,8 @@ export function FaqAndCtaSection() {
             Stop babysitting fragile AI &amp; API pipelines.
           </h2>
           <p className="text-zinc-300 text-sm sm:text-base mt-4 max-w-xl mx-auto leading-relaxed">
-            Request early workspace access to test deterministic workflow graphs, human sign-off
-            gates, and automatic partial-failure recovery on your real operations.
+            Request early workspace access to test reliable multi-step workflows, human approval
+            checks, and automatic recovery on your real operations.
           </p>
 
           <div id="trial" className="mt-8 flex justify-center">

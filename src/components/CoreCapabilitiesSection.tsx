@@ -5,10 +5,10 @@ import { ensureGsapPlugins, gsap, useGSAP } from "@/lib/gsap";
 import { RefreshCcw, ShieldCheck, Users } from "lucide-react";
 
 const METRICS = [
-  { value: 0, suffix: "", label: "Verified Tasks Lost on Recovery", mono: "PRESERVED" },
-  { value: 6, suffix: "", label: "Independent Verification Gates", mono: "VERIFIED" },
-  { value: 100, suffix: "%", label: "Idempotent State Transitions", mono: "DURABLE" },
-  { value: 50, prefix: "<", suffix: "ms", label: "Dependency Cycle Check Target", mono: "O(V + E)" },
+  { value: 0, suffix: "", label: "Completed Steps Lost on Recovery", mono: "PRESERVED" },
+  { value: 6, suffix: "", label: "Independent Quality Check Layers", mono: "VERIFIED" },
+  { value: 100, suffix: "%", label: "Duplicate-Safe Step Transitions", mono: "DUPLICATE-SAFE" },
+  { value: 50, prefix: "<", suffix: "ms", label: "Pre-Flight Workflow Validation", mono: "INSTANT" },
 ];
 
 export function CoreCapabilitiesSection() {
@@ -68,14 +68,14 @@ export function CoreCapabilitiesSection() {
       <div className="max-w-7xl mx-auto px-6 sm:px-8">
         <div className="text-center max-w-2xl mx-auto mb-14">
           <span className="text-[11px] font-display uppercase tracking-widest text-orange-300">
-            Autonomous Reliability
+            Built-In Reliability
           </span>
           <h2 className="font-display text-3xl sm:text-5xl tracking-tight text-white mt-3 leading-tight">
             Engineered for mission-critical operations
           </h2>
           <p className="text-zinc-400 text-sm sm:text-base mt-3 leading-relaxed">
-            A fault-tolerant runtime bringing predictable reliability to AI agents, cloud APIs, and
-            human approval workflows.
+            A dependable workflow platform bringing predictable reliability to AI agents, cloud
+            APIs, and human approval steps.
           </p>
         </div>
 
@@ -87,8 +87,8 @@ export function CoreCapabilitiesSection() {
             </div>
             <h3 className="font-display text-xl text-white mb-2.5">Automated Self-Healing</h3>
             <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-              When an agent produces invalid output or an endpoint times out, RELAY isolates the
-              step, switches to a healthy fallback executor, or triggers clean compensation paths.
+              When an AI agent returns bad data or an API times out, RELAY isolates that step,
+              switches to a healthy backup agent, or runs safe cleanup steps automatically.
             </p>
           </div>
 
@@ -97,10 +97,10 @@ export function CoreCapabilitiesSection() {
             <div className="w-11 h-11 rounded-xl bg-amber-400/15 border border-amber-400/25 text-[#FAD53E] flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <h3 className="font-display text-xl text-white mb-2.5">Deterministic State Engine</h3>
+            <h3 className="font-display text-xl text-white mb-2.5">Reliable Workflow Engine</h3>
             <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-              Every transition commits atomically inside a strict workflow state machine. Pause,
-              resume, inspect, and audit runs across server restarts without corrupting progress.
+              Every step saves its progress cleanly before moving on. Pause, resume, inspect, and
+              review active runs across server restarts without ever losing completed work.
             </p>
           </div>
 
@@ -109,15 +109,15 @@ export function CoreCapabilitiesSection() {
             <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
               <Users className="w-5 h-5" />
             </div>
-            <h3 className="font-display text-xl text-white mb-2.5">Unified Human &amp; AI Pool</h3>
+            <h3 className="font-display text-xl text-white mb-2.5">Unified People, AI &amp; Apps</h3>
             <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-              Combine leading LLMs, internal microservices, third-party SaaS connectors, and human
-              review desks inside one predictable execution graph.
+              Combine leading AI models, internal services, everyday business SaaS tools, and human
+              review desks inside one clear step-by-step workflow.
             </p>
           </div>
         </div>
 
-        {/* Kinetic Protocol Invariant Metrics Strip */}
+        {/* Kinetic Reliability Metrics Strip */}
         <div className="metrics-bar mt-14 pt-12 border-t border-white/10 grid grid-cols-2 lg:grid-cols-4 gap-5">
           {METRICS.map((m) => (
             <div

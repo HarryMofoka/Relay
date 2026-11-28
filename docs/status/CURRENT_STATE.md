@@ -26,7 +26,7 @@
 ## 2. Implemented Capabilities vs. Planned Capabilities
 
 ### Currently Present (`IMPLEMENTED`)
-- **Public Marketing Web Application (`src/`, `public/`, `relay-hero.html`):** Complete 10-section Next.js 16 landing experience (`SolarHero` converted from `relay-hero.html` + interactive Control Plane preview, Bento capability grid, live 5-node Failure Recovery DAG Simulator, scroll-scrubbed Architecture Journey, kinetic metrics, Developer SDK showcase, FAQ, CTA, and Master Footer) in the Obsidian & Molten Solar Ember visual system with zero blockchain marketing framing. Verified with `npm run typecheck`, `npm run lint`, and `npm run build` (`exit 0`).
+- **Public Marketing Web Application (`src/`, `public/`, `relay-hero.html`):** Complete 10-section Next.js 16 landing experience (`SolarHero` converted from `relay-hero.html` + interactive Control Plane preview, Bento capability grid, live 5-node Failure Recovery Simulator, scroll-scrubbed How It Works journey, kinetic metrics, Developer API & SDK showcase, FAQ, CTA, and Master Footer) in the Obsidian & Molten Solar Ember visual system using plain everyday workflow language (zero blockchain or crypto-sounding terminology). Verified with `npm run typecheck`, `npm run lint`, and `npm run build` (`exit 0`).
 - **Documentation Foundation (`docs/`, `.ai/`, root):**
   - Product vision, requirements (`REQ-*`), 20 use cases (`UC-001`–`UC-020`), user journeys, and business strategy (`docs/product/*`).
   - System architecture, workflow engine state machines, AI orchestration, logical DB schema, proposed API contracts, PWA architecture, data flow, and Solana program spec (`docs/architecture/*`).

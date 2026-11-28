@@ -166,7 +166,7 @@ export function MasterFooter() {
                   </li>
                   <li>
                     <a className="hover:text-white transition-colors" href="#docs">
-                      SDK &amp; Contracts
+                      SDK &amp; Docs
                     </a>
                   </li>
                   <li>

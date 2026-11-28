@@ -4,13 +4,13 @@ import { Bot, Cpu, Database, FileCheck2, Lock, ShieldCheck, Smartphone, Webhook 
 
 const ECOSYSTEM_ITEMS = [
   { label: "AI Models & Autonomous Agents", icon: Bot },
-  { label: "MCP Tool Servers", icon: Cpu },
-  { label: "REST APIs & Signed Webhooks", icon: Webhook },
+  { label: "Connected Tool Integrations", icon: Cpu },
+  { label: "REST APIs & Webhooks", icon: Webhook },
   { label: "Human Approval Desks", icon: ShieldCheck },
-  { label: "ACID State Persistence", icon: Database },
-  { label: "Server-Side Secret Vault", icon: Lock },
-  { label: "Responsive Web & PWA", icon: Smartphone },
-  { label: "Tamper-Evident Audit Logs", icon: FileCheck2 },
+  { label: "Crash-Safe Progress Saving", icon: Database },
+  { label: "Encrypted API Key Manager", icon: Lock },
+  { label: "Responsive Web & Mobile App", icon: Smartphone },
+  { label: "Complete Activity History", icon: FileCheck2 },
 ];
 
 export function LogoMarqueeStrip() {

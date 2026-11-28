@@ -19,7 +19,7 @@ RELAY must look and feel like a **polished, trustworthy, modern AI & workflow in
   - **Display (`--font-anta`):** `Anta` (weight `400`) — rounded futuristic geometric display font used for hero lockup, navigation wordmark, section headings, and KPI figures.
   - **UI & Body (`--font-sans`):** `Plus Jakarta Sans` — legible contemporary sans-serif for dense copy, labels, and interactive cards.
   - **Technical & Telemetry (`--font-mono`):** `JetBrains Mono` — used for task keys, fencing tokens, JSON manifests, audit digests, and telemetry consoles.
-- **Non-Blockchain Framing Rule:** Public marketing copy, badges, iconography, and previews emphasize resilient multi-actor workflow orchestration (AI agents, people, and external APIs) without blockchain, wallet, or crypto terminology.
+- **Non-Blockchain & Plain-Language Copy Rule:** Public marketing copy, badges, code examples, iconography, and previews explain resilient workflow automation (AI agents, people, and external APIs) in plain business/product language—strictly avoiding both crypto/blockchain terms (`wallet`, `on-chain`, `Solana`, `Web3`) and crypto-adjacent or protocol-heavy terms that confuse non-blockchain visitors (`contracts`, `tokens`, `epochs`, `vaults`, `pools`, `proof`, `signed`, `checksum`, `tamper-evident`, `append-only`, `DAG`, `ACID`, `non-idempotent`).
 
 ### Core Visual Principles
 1. **Clarity over decoration:** Dense operational information (task status, failure reason, side-effect warnings, approver deadlines) must be scannable in under 2 seconds.
