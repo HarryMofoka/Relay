@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Phase 0 Bootstrap: Confirmed Stack Decisions, Redacted Logger, Envelope Encryption & Vitest (`2026-11-29`)
+- Promoted approved Phase 0–2 decisions (`DEC-004`, `DEC-005`, `DEC-007`–`DEC-009`, `DEC-011`–`DEC-016`) to `CONFIRMED` in `docs/decisions/DECISIONS_LOG.md` and added formal task spec `docs/tasks/TASK-0001-phase0-to-phase2-foundation.md`.
+- Installed pinned `@supabase/supabase-js`, `@supabase/ssr`, `zod`, and `vitest` (`0` vulnerabilities) and added `.env.example` + `vitest.config.ts`.
+- Implemented structured JSON secret-redacting logger (`src/lib/logger.ts`) and tenant-bound AES-256-GCM envelope encryption (`src/lib/crypto/envelope.ts`) backed by 5 passing Vitest security/unit tests (`src/lib/__tests__/*`).
+
 ### Fixed — Pixel-Exact DOM-Measured SVG Connectors Across All Diagrams (`2026-11-29`)
 - Replaced hardcoded `viewBox` SVG connector coordinates with live `getBoundingClientRect` + `ResizeObserver` 1:1 CSS-pixel geometry and edge port anchor dots in `FluidWorkflowDiagram.tsx`, `LiveRecoveryDiagram.tsx`, and `SafetyFlowDiagrams.tsx` (with clean stacked vertical connectors on mobile viewports).
 - Fixed exact rail-to-dot center alignment (`12px`) in the 6-layer quality funnel and replaced the negative-margin connector overlay in `SignupFlow.tsx` with edge-locked inline flex SVG connectors.

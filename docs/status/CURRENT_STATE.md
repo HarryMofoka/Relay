@@ -19,7 +19,7 @@
 | **AI Planner & Agent Orchestrator** | Specifications completed; zero LLM adapters or agent runtimes exist | `NOT IMPLEMENTED` |
 | **Solana Custom Rust Program** | Conceptual spec completed; zero Rust crates, Program IDs, or Devnet/Mainnet deployments exist | `NOT IMPLEMENTED` |
 | **CI/CD & Infrastructure-as-Code** | Pipeline and environment topology specified; zero workflows or IaC files exist | `NOT IMPLEMENTED` |
-| **Automated / Manual Test Execution** | 83 test cases cataloged in `TEST_CASES.md`; `0` executed, `0` automated | `NOT RUN` |
+| **Automated / Manual Test Execution** | 83 cataloged test cases in `TEST_CASES.md`; Vitest runner installed (`5` automated unit/security tests passing for redacted logging & AES-256-GCM envelope encryption) | `TESTED` (Phase 0 Security Primitives) / `NOT RUN` (Remaining Phase 1–4 Catalog) |
 
 ---
 
