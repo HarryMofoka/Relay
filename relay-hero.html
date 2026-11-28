@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RELAY — Fault-Tolerant Digital Workflow Execution</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anta&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --p: min(calc(100vw / 894), calc(100svh / 541));
+      --bg: #000000;
+      --fg: #ffffff;
+      --btn-dark: #030103;
+      --badge-glass: rgba(220, 110, 40, 0.16);
+      --demo-glass: rgba(255, 150, 70, 0.2);
+      --demo-glass-hover: rgba(255, 120, 35, 0.34);
+      --sun: #FAD53E;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      min-height: 100svh;
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: "Anta", sans-serif;
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow: hidden;
+    }
+
+    a,
+    button {
+      font-family: inherit;
+      font-weight: 400;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* Full-bleed one-screen hero stage */
+    .hero {
+      position: relative;
+      width: 100vw;
+      height: 100svh;
+      min-height: 100vh;
+      min-height: 100svh;
+      background: var(--bg);
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    /* Floor gradient strictly under the glow plate */
+    .floor-gradient {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        to top,
+        rgb(255, 150, 40) 0%,
+        rgb(148, 44, 8) 5%,
+        rgb(52, 13, 2) 12%,
+        #000000 24%
+      );
+    }
+
+    /* Glow media layer: exact 906p x 515p pinned to bottom centre; nothing drawn in code */
+    .glow-stage {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: calc(906 * var(--p));
+      height: calc(515 * var(--p));
+      transform: translateX(-50%);
+      z-index: 1;
+      mix-blend-mode: lighten;
+      -webkit-mask-image: linear-gradient(
+        to right,
+        transparent 0%,
+        #000000 2.5%,
+        #000000 97.5%,
+        transparent 100%
+      );
+      mask-image: linear-gradient(
+        to right,
+        transparent 0%,
+        #000000 2.5%,
+        #000000 97.5%,
+        transparent 100%
+      );
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .glow-plate,
+    .glow-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center bottom;
+      display: block;
+    }
+
+    .glow-video {
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+
+    .glow-video.is-ready {
+      opacity: 1;
+    }
+
+    /* Foreground UI container */
+    .ui-layer {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    /* Top Navigation pinned to top */
+    .nav {
+      width: min(100%, calc(894 * var(--p)));
+      margin: 0 auto;
+      padding: calc(22 * var(--p)) calc(34 * var(--p)) 0;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      position: relative;
+      z-index: 30;
+    }
+
+    .brand {
+      justify-self: start;
+      display: inline-flex;
+      align-items: center;
+      gap: calc(9 * var(--p));
+      line-height: 1;
+    }
+
+    .brand-mark {
+      width: calc(26 * var(--p));
+      height: calc(26 * var(--p));
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: calc(23.8 * var(--p));
+      letter-spacing: -0.02em;
+      line-height: 1;
+      color: #ffffff;
+    }
+
+    .nav-links {
+      justify-self: center;
+      display: flex;
+      align-items: center;
+      gap: calc(26 * var(--p));
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: calc(10.7 * var(--p));
+      letter-spacing: 0.015em;
+      color: rgba(255, 255, 255, 0.82);
+      transition: color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .nav-links a:hover,
+    .nav-links a:focus-visible {
+      color: #ffffff;
+      outline: none;
+    }
+
+    .nav-right {
+      justify-self: end;
+      display: flex;
+      align-items: center;
+      gap: calc(10 * var(--p));
+    }
+
+    .login-link {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(6.5 * var(--p));
+      font-size: calc(10.7 * var(--p));
+      color: rgba(255, 255, 255, 0.9);
+      transition: color 0.2s ease, opacity 0.2s ease;
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+      padding: calc(4 * var(--p)) calc(6 * var(--p));
+      border-radius: 999px;
+    }
+
+    .login-link:hover,
+    .login-link:focus-visible {
+      color: #ffffff;
+      outline: none;
+    }
+
+    .login-icon {
+      width: calc(13 * var(--p));
+      height: calc(13 * var(--p));
+      flex-shrink: 0;
+    }
+
+    /* Mobile burger (hidden on desktop) */
+    .burger-btn {
+      display: none;
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 160, 80, 0.3);
+      background: rgba(220, 110, 40, 0.16);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #ffffff;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .burger-btn:hover {
+      background: rgba(255, 130, 50, 0.28);
+      border-color: rgba(255, 175, 100, 0.5);
+    }
+
+    /* Mobile dropdown menu */
+    .mobile-menu {
+      position: fixed;
+      top: 72px;
+      left: 16px;
+      right: 16px;
+      z-index: 40;
+      border-radius: 20px;
+      padding: 14px;
+      background: rgba(18, 8, 3, 0.86);
+      border: 1px solid rgba(255, 150, 70, 0.28);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 190, 120, 0.14);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      opacity: 0;
+      transform: translateY(-10px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .mobile-menu.is-open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .mobile-menu a,
+    .mobile-menu button {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.9);
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .mobile-menu a:hover,
+    .mobile-menu button:hover {
+      background: rgba(255, 145, 65, 0.16);
+      color: #ffffff;
+    }
+
+    .mobile-menu-divider {
+      height: 1px;
+      background: rgba(255, 150, 70, 0.18);
+      margin: 6px 8px;
+    }
+
+    /* Centred Hero Content floating in the middle */
+    .content {
+      width: min(100%, calc(760 * var(--p)));
+      margin: 0 auto;
+      padding: 0 calc(24 * var(--p)) calc(92 * var(--p));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    /* Badge */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(7.5 * var(--p));
+      padding: calc(3.5 * var(--p)) calc(11 * var(--p)) calc(3.5 * var(--p)) calc(4 * var(--p));
+      border-radius: 999px;
+      background: var(--badge-glass);
+      border: 1px solid rgba(255, 165, 95, 0.26);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: inset 0 1px 0 rgba(255, 210, 160, 0.14);
+      margin-bottom: calc(18 * var(--p));
+      font-size: calc(9.8 * var(--p));
+      line-height: 1;
+      color: rgba(255, 255, 255, 0.94);
+    }
+
+    .badge-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(3.5 * var(--p)) calc(8.5 * var(--p));
+      border-radius: 999px;
+      background: #ffffff;
+      color: var(--btn-dark);
+      font-size: calc(9.2 * var(--p));
+      line-height: 1;
+    }
+
+    .badge-sun {
+      width: calc(12 * var(--p));
+      height: calc(12 * var(--p));
+      color: var(--sun);
+      flex-shrink: 0;
+    }
+
+    /* Headline (38p on a 47p line) */
+    .headline {
+      font-size: calc(38 * var(--p));
+      line-height: calc(47 * var(--p));
+      letter-spacing: -0.015em;
+      color: #ffffff;
+      font-weight: 400;
+      margin-bottom: calc(13 * var(--p));
+    }
+
+    .headline-clip {
+      display: block;
+      overflow: hidden;
+      padding-bottom: calc(2 * var(--p));
+    }
+
+    .headline-line {
+      display: block;
+    }
+
+    /* Subline (10.7p) */
+    .subline {
+      font-size: calc(10.7 * var(--p));
+      line-height: calc(17.5 * var(--p));
+      color: rgba(255, 255, 255, 0.78);
+      max-width: calc(560 * var(--p));
+      margin-bottom: calc(22 * var(--p));
+    }
+
+    /* Buttons */
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(11 * var(--p));
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(6.5 * var(--p));
+      height: calc(33 * var(--p));
+      padding: 0 calc(20 * var(--p));
+      border-radius: 999px;
+      font-size: calc(10.5 * var(--p));
+      line-height: 1;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition:
+        background-color 0.25s ease,
+        box-shadow 0.25s ease,
+        border-color 0.25s ease,
+        transform 0.2s ease;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--sun);
+      outline-offset: 3px;
+    }
+
+    .btn-primary {
+      background: #ffffff;
+      color: var(--btn-dark);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-primary:hover {
+      box-shadow:
+        0 0 calc(24 * var(--p)) rgba(255, 136, 38, 0.78),
+        0 0 calc(52 * var(--p)) rgba(255, 92, 16, 0.42);
+      transform: translateY(-1px);
+    }
+
+    .btn-demo {
+      background: var(--demo-glass);
+      color: #ffffff;
+      border-color: rgba(255, 175, 105, 0.34);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: inset 0 1px 0 rgba(255, 215, 175, 0.16);
+    }
+
+    .btn-demo:hover {
+      background: var(--demo-glass-hover);
+      border-color: rgba(255, 185, 115, 0.56);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 220, 180, 0.25),
+        0 8px 26px rgba(20, 6, 0, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .play-icon {
+      width: calc(10.5 * var(--p));
+      height: calc(10.5 * var(--p));
+      flex-shrink: 0;
+    }
+
+    /* Pre-entrance state managed cleanly by JS (skipped under reduced motion) */
+    .js-animate [data-anim="fade"],
+    .js-animate [data-anim="badge"],
+    .js-animate [data-anim="clip-line"],
+    .js-animate [data-anim="rise"] {
+      opacity: 0;
+    }
+
+    /* Lightweight ember-glass modal for Demo / Start Free / Log in */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(100%, 460px);
+      border-radius: 24px;
+      padding: 28px;
+      background: rgba(16, 7, 3, 0.92);
+      border: 1px solid rgba(255, 150, 70, 0.32);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85);
+      color: #ffffff;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      letter-spacing: -0.01em;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 150, 70, 0.28);
+      background: rgba(255, 150, 70, 0.14);
+      color: #ffffff;
+      cursor: pointer;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-copy {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.78);
+      margin-bottom: 18px;
+    }
+
+    .modal-steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .modal-steps li {
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(255, 150, 70, 0.1);
+      border: 1px solid rgba(255, 150, 70, 0.2);
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .modal-steps strong {
+      color: var(--sun);
+      font-weight: 400;
+    }
+
+    .modal-cta {
+      width: 100%;
+      height: 42px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: var(--btn-dark);
+      border: 0;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: box-shadow 0.25s ease;
+    }
+
+    .modal-cta:hover {
+      box-shadow: 0 0 26px rgba(255, 136, 38, 0.75);
+    }
+
+    /* Phones and Tablets: fluid layout, clamp() type, glass burger, scaled bottom glow */
+    @media (max-width: 820px) {
+      .nav {
+        width: 100%;
+        padding: 18px 20px 0;
+        grid-template-columns: 1fr auto;
+      }
+
+      .brand {
+        gap: 10px;
+      }
+
+      .brand-mark {
+        width: 28px;
+        height: 28px;
+      }
+
+      .brand-name {
+        font-size: clamp(20px, 5.5vw, 26px);
+      }
+
+      .nav-links,
+      .login-link {
+        display: none;
+      }
+
+      .burger-btn {
+        display: inline-flex;
+      }
+
+      .content {
+        width: 100%;
+        max-width: 640px;
+        padding: 0 22px 11vh;
+      }
+
+      .badge {
+        gap: 8px;
+        padding: 5px 12px 5px 5px;
+        margin-bottom: 20px;
+        font-size: clamp(11px, 3vw, 13px);
+      }
+
+      .badge-chip {
+        padding: 4px 10px;
+        font-size: clamp(10px, 2.8vw, 12px);
+      }
+
+      .badge-sun {
+        width: 14px;
+        height: 14px;
+      }
+
+      .headline {
+        font-size: clamp(29px, 7.6vw, 48px);
+        line-height: 1.18;
+        margin-bottom: 16px;
+      }
+
+      .headline-clip {
+        padding-bottom: 2px;
+      }
+
+      .subline {
+        font-size: clamp(13px, 3.4vw, 15.5px);
+        line-height: 1.55;
+        max-width: 34ch;
+        margin-bottom: 26px;
+      }
+
+      .subline br {
+        display: none;
+      }
+
+      .actions {
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        height: 44px;
+        padding: 0 22px;
+        font-size: clamp(13px, 3.4vw, 14.5px);
+        gap: 8px;
+      }
+
+      .play-icon {
+        width: 13px;
+        height: 13px;
+      }
+
+      .glow-stage {
+        width: max(155vw, 760px);
+        height: calc(max(155vw, 760px) * 515 / 906);
+        bottom: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .glow-video {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="hero" aria-label="RELAY Hero">
+    <!-- Floor gradient under the glow -->
+    <div class="floor-gradient" aria-hidden="true"></div>
+
+    <!-- Glow media: static plate + overlaid 4s loop video (nothing drawn/animated in code) -->
+    <div class="glow-stage" aria-hidden="true">
+      <img
+        class="glow-plate"
+        src="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/7e2a7695-c32b-4179-9c90-cae865819272.jpg"
+        alt=""
+        width="1663"
+        height="940"
+        decoding="async"
+        fetchpriority="high"
+      />
+      <video
+        id="glowVideo"
+        class="glow-video"
+        muted
+        loop
+        playsinline
+        preload="auto"
+        tabindex="-1"
+      ></video>
+    </div>
+
+    <!-- Foreground UI Layer -->
+    <div class="ui-layer">
+      <header class="nav">
+        <!-- Round white logo mark with four-point sparkle cut-out + RELAY -->
+        <a class="brand" href="#start" data-anim="fade" aria-label="RELAY Home">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <defs>
+              <mask id="sparkle-cutout">
+                <rect width="32" height="32" fill="#ffffff" />
+                <path
+                  d="M16 4.5 C16.7 11.4 20.6 15.3 27.5 16 C20.6 16.7 16.7 20.6 16 27.5 C15.3 20.6 11.4 16.7 4.5 16 C11.4 15.3 15.3 11.4 16 4.5 Z"
+                  fill="#000000"
+                />
+              </mask>
+            </defs>
+            <circle cx="16" cy="16" r="15" fill="#ffffff" mask="url(#sparkle-cutout)" />
+          </svg>
+          <span class="brand-name">RELAY</span>
+        </a>
+
+        <!-- Centre Navigation Links -->
+        <nav aria-label="Primary navigation">
+          <ul class="nav-links">
+            <li data-anim="fade"><a href="#start">Start</a></li>
+            <li data-anim="fade"><a href="#platform">Platform</a></li>
+            <li data-anim="fade"><a href="#recovery">Recovery</a></li>
+            <li data-anim="fade"><a href="#architecture">Architecture</a></li>
+            <li data-anim="fade"><a href="#docs">Docs</a></li>
+          </ul>
+        </nav>
+
+        <!-- Right Login + Mobile Burger -->
+        <div class="nav-right">
+          <button type="button" class="login-link" data-anim="fade" data-open-modal="login">
+            <svg class="login-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            <span>Log in</span>
+          </button>
+
+          <button
+            type="button"
+            id="burgerBtn"
+            class="burger-btn"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="mobileMenu"
+          >
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile Ember-Glass Dropdown -->
+      <div id="mobileMenu" class="mobile-menu" role="menu" aria-hidden="true">
+        <a href="#start" role="menuitem">Start</a>
+        <a href="#platform" role="menuitem">Platform</a>
+        <a href="#recovery" role="menuitem">Recovery</a>
+        <a href="#architecture" role="menuitem">Architecture</a>
+        <a href="#docs" role="menuitem">Docs</a>
+        <div class="mobile-menu-divider"></div>
+        <button type="button" role="menuitem" data-open-modal="login">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+          <span>Log in</span>
+        </button>
+      </div>
+
+      <!-- Centred Hero Content -->
+      <section class="content" id="start">
+        <div class="badge" data-anim="badge">
+          <span class="badge-chip">New</span>
+          <span>Fault-Tolerant DAGs</span>
+          <svg class="badge-sun" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.5" />
+            <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="12" y1="2.5" x2="12" y2="5" />
+              <line x1="12" y1="19" x2="12" y2="21.5" />
+              <line x1="2.5" y1="12" x2="5" y2="12" />
+              <line x1="19" y1="12" x2="21.5" y2="12" />
+              <line x1="5.3" y1="5.3" x2="7.1" y2="7.1" />
+              <line x1="16.9" y1="16.9" x2="18.7" y2="18.7" />
+              <line x1="18.7" y1="5.3" x2="16.9" y2="7.1" />
+              <line x1="7.1" y1="16.9" x2="5.3" y2="18.7" />
+            </g>
+          </svg>
+        </div>
+
+        <h1 class="headline">
+          <span class="headline-clip">
+            <span class="headline-line" data-anim="clip-line">Coordinate AI, people &amp; APIs</span>
+          </span>
+          <span class="headline-clip">
+            <span class="headline-line" data-anim="clip-line">with resilient workflows</span>
+          </span>
+        </h1>
+
+        <p class="subline" data-anim="rise">
+          Turn natural language objectives into verified execution across humans, APIs and AI agents<br />
+          that preserves completed work and recovers from failure.
+        </p>
+
+        <div class="actions">
+          <button type="button" class="btn btn-primary" data-anim="rise" data-open-modal="start">
+            Start Free
+          </button>
+          <button type="button" class="btn btn-demo" data-anim="rise" data-open-modal="demo">
+            <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="7 4.5 20 12 7 19.5 7 4.5" />
+            </svg>
+            <span>Watch Demo</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Minimal interactive modal for RELAY actions -->
+  <div id="relayModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modalTitle" class="modal-title">RELAY — Work That Keeps Moving</h2>
+        <button type="button" id="modalClose" class="modal-close" aria-label="Close dialog">&times;</button>
+      </div>
+      <p id="modalCopy" class="modal-copy"></p>
+      <ul id="modalSteps" class="modal-steps"></ul>
+      <button type="button" id="modalDismiss" class="modal-cta">Continue</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const VIDEO_SRC =
+        "https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/6ad9485f-ab40-444b-bd3c-40dcb9bd0e2f.mp4";
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const root = document.documentElement;
+
+      /* 1. Motion Video Layer: skip completely if prefers-reduced-motion; otherwise fade in (0.8s) on first frame */
+      const video = document.getElementById("glowVideo");
+      if (!reducedMotion && video) {
+        let revealed = false;
+        const revealVideo = () => {
+          if (revealed) return;
+          revealed = true;
+          video.classList.add("is-ready");
+        };
+
+        video.addEventListener("loadeddata", revealVideo, { once: true });
+        video.addEventListener("playing", revealVideo, { once: true });
+
+        if (typeof video.requestVideoFrameCallback === "function") {
+          video.requestVideoFrameCallback(revealVideo);
+        }
+
+        video.src = VIDEO_SRC;
+        video.load();
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {
+            /* Autoplay blocked: static glow plate stays seamlessly visible */
+          });
+        }
+      }
+
+      /* 2. Single Web Animations API entrance (~1.9s total); skipped entirely under reduced motion */
+      if (!reducedMotion && typeof Element.prototype.animate === "function") {
+        root.classList.add("js-animate");
+
+        const fadeEls = Array.from(document.querySelectorAll('[data-anim="fade"]'));
+        const badgeEl = document.querySelector('[data-anim="badge"]');
+        const clipLines = Array.from(document.querySelectorAll('[data-anim="clip-line"]'));
+        const riseEls = Array.from(document.querySelectorAll('[data-anim="rise"]'));
+
+        const easeOut = "cubic-bezier(0.22, 1, 0.36, 1)";
+        const easeSharp = "cubic-bezier(0.16, 1, 0.3, 1)";
+
+        /* 0.00s - 0.58s: Logo, nav links, and Log in fade in */
+        fadeEls.forEach((el, i) => {
+          el.animate(
+            [
+              { opacity: 0, transform: "translateY(-6px)" },
+              { opacity: 1, transform: "translateY(0)" }
+            ],
+            {
+              duration: 460,
+              delay: i * 55,
+              easing: easeOut,
+              fill: "forwards"
+            }
+          );
+        });
+
+        /* 0.34s - 0.84s: Badge opens horizontally from its centre */
+        if (badgeEl) {
+          badgeEl.animate(
+            [
+              { opacity: 0, clipPath: "inset(0 50% 0 50% round 999px)", transform: "scale(0.92)" },
+              { opacity: 1, clipPath: "inset(0 0% 0 0% round 999px)", transform: "scale(1)" }
+            ],
+            {
+              duration: 500,
+              delay: 340,
+              easing: easeOut,
+              fill: "forwards"
+            }
+          );
+        }
+
+        /* 0.64s - 1.38s: Headline lines wipe up out of clip masks */
+        clipLines.forEach((line, i) => {
+          line.animate(
+            [
+              { opacity: 0, transform: "translateY(112%)" },
+              { opacity: 1, transform: "translateY(0%)" }
+            ],
+            {
+              duration: 620,
+              delay: 640 + i * 120,
+              easing: easeSharp,
+              fill: "forwards"
+            }
+          );
+        });
+
+        /* 1.14s - 1.90s: Subline rises, then Start Free, then Watch Demo */
+        const riseDelays = [1140, 1360, 1480];
+        riseEls.forEach((el, i) => {
+          el.animate(
+            [
+              { opacity: 0, transform: "translateY(16px)" },
+              { opacity: 1, transform: "translateY(0)" }
+            ],
+            {
+              duration: 420,
+              delay: riseDelays[i] !== undefined ? riseDelays[i] : 1480,
+              easing: easeOut,
+              fill: "forwards"
+            }
+          );
+        });
+      }
+
+      /* 3. Mobile / Tablet Ember-Glass Dropdown Menu */
+      const burgerBtn = document.getElementById("burgerBtn");
+      const mobileMenu = document.getElementById("mobileMenu");
+
+      const setMenuOpen = (open) => {
+        if (!burgerBtn || !mobileMenu) return;
+        mobileMenu.classList.toggle("is-open", open);
+        burgerBtn.setAttribute("aria-expanded", String(open));
+        mobileMenu.setAttribute("aria-hidden", String(!open));
+      };
+
+      if (burgerBtn && mobileMenu) {
+        burgerBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          setMenuOpen(!mobileMenu.classList.contains("is-open"));
+        });
+
+        mobileMenu.querySelectorAll("a, button").forEach((item) => {
+          item.addEventListener("click", () => setMenuOpen(false));
+        });
+
+        document.addEventListener("click", (e) => {
+          if (
+            mobileMenu.classList.contains("is-open") &&
+            !mobileMenu.contains(e.target) &&
+            !burgerBtn.contains(e.target)
+          ) {
+            setMenuOpen(false);
+          }
+        });
+      }
+
+      /* 4. Interactive RELAY Modal for Start Free / Watch Demo / Log in */
+      const modal = document.getElementById("relayModal");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalCopy = document.getElementById("modalCopy");
+      const modalSteps = document.getElementById("modalSteps");
+      const modalClose = document.getElementById("modalClose");
+      const modalDismiss = document.getElementById("modalDismiss");
+
+      const MODAL_CONTENT = {
+        demo: {
+          title: "RELAY Recovery Walkthrough",
+          copy: "See how RELAY keeps complex digital workflows moving when an AI agent or API fails mid-run.",
+          steps: [
+            "<strong>01. Plan &amp; Approve:</strong> Compile natural-language objectives into an acyclic DAG with explicit human sign-off before execution.",
+            "<strong>02. Verify Independently:</strong> Validate every output through JSON Schema, deterministic assertions, and human gates—never trusting AI self-confidence.",
+            "<strong>03. Recover Without Restart:</strong> Completed tasks stay preserved while expired leases hot-swap via monotonic fencing tokens."
+          ],
+          cta: "Close Walkthrough"
+        },
+        start: {
+          title: "Start Free with RELAY",
+          copy: "Create a wallet-free workspace to author deterministic DAG workflows across humans, REST APIs, and least-privilege AI agents.",
+          steps: [
+            "<strong>Zero Lock-In:</strong> Run 100% off-chain by default with optional cryptographic audit anchors when cross-org trust is required.",
+            "<strong>Safe Side-Effects:</strong> Non-idempotent external writes pause cleanly on ambiguous timeouts rather than double-executing."
+          ],
+          cta: "Got It"
+        },
+        login: {
+          title: "Sign in to RELAY",
+          copy: "Authenticated sessions protect your workspaces, pending human approvals, and server-side KMS credential proxy.",
+          steps: [
+            "<strong>Workspace Isolation:</strong> Strict role-based permissions keep credentials out of browsers, logs, and AI prompts."
+          ],
+          cta: "Back to Overview"
+        }
+      };
+
+      const closeModal = () => {
+        if (!modal) return;
+        modal.classList.remove("is-open");
+        modal.setAttribute("aria-hidden", "true");
+      };
+
+      document.querySelectorAll("[data-open-modal]").forEach((trigger) => {
+        trigger.addEventListener("click", () => {
+          const kind = trigger.getAttribute("data-open-modal");
+          const data = MODAL_CONTENT[kind] || MODAL_CONTENT.demo;
+          modalTitle.textContent = data.title;
+          modalCopy.textContent = data.copy;
+          modalSteps.innerHTML = data.steps.map((s) => "<li>" + s + "</li>").join("");
+          modalDismiss.textContent = data.cta;
+          modal.classList.add("is-open");
+          modal.setAttribute("aria-hidden", "false");
+          modalClose.focus();
+        });
+      });
+
+      if (modalClose) modalClose.addEventListener("click", closeModal);
+      if (modalDismiss) modalDismiss.addEventListener("click", closeModal);
+      if (modal) {
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) closeModal();
+        });
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          setMenuOpen(false);
+          closeModal();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

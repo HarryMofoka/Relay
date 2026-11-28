@@ -1,0 +1,49 @@
+# Changelog
+
+All notable changes to the RELAY documentation foundation, specifications, architecture decisions, and future application code will be documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project intends to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) once application releases begin.
+
+---
+
+## [Unreleased]
+
+### Added — Next.js Public Landing Web Application (`2026-11-28`)
+- Scaffolded Next.js 16.4.6 (App Router, React 19, TypeScript) with Tailwind CSS v4, `gsap` (`ScrollTrigger`, `@gsap/react`), `lucide-react`, and Google Fonts (`Plus Jakarta Sans`, `Playfair Display`, `JetBrains Mono`).
+- Built faithful landing page sections from the approved RELAY design (`HeroSection` with interactive embedded dashboard mockup, `BentoSection` with spotlight glow & interactive bundle/proof previews, `CoreCapabilitiesSection` with GSAP counters, and Kresna-style `MasterFooter` with GSAP watermark parallax & newsletter signup).
+- Added new creative interactive sections: `LogoMarqueeStrip`, live 5-node `FailureRecoverySimulator` (Step 3 crash hot-swap + Step 5 non-idempotent timeout guard + live telemetry stream), scroll-scrubbed 4-stage `ArchitectureJourney`, tabbed `DeveloperShowcaseSection`, and `FaqAndCtaSection`.
+- Added PWA starter manifest (`public/manifest.webmanifest`) and SVG icon (`public/icon.svg`), and updated `DEC-006` (`CONFIRMED`) and `docs/status/CURRENT_STATE.md`.
+
+### Added — Documentation Foundation (`2026-11-28`)
+- **Product Documentation (`docs/product/`):**
+  - `PROJECT_CONTEXT.md` — Product identity, vision, 12-problem statement, explicit non-goals, 15 principles, target personas, glossary, and evidence classification standard.
+  - `PRODUCT_REQUIREMENTS.md` — Functional, non-functional, AI, PWA, security, and Solana requirements prioritized into `P0-MVP`, `P1-Post-MVP`, and `P2-Scale`.
+  - `USE_CASES.md` — Complete specifications for `UC-001` through `UC-020` with actors, preconditions, flows, failure scenarios, security considerations, and acceptance criteria.
+  - `USER_FLOWS.md` — End-to-end UX journeys with Mermaid diagrams across landing, authentication, wallet-free onboarding, dashboard, AI/manual creation, execution, 5-task failure recovery, human approval, and mobile/PWA offline lifecycle.
+  - `PRODUCT_STRATEGY.md` — Positioning, monetization options, unit cost drivers, abuse economics, and cleanly bounded future physical-world extension points.
+- **Architecture Specifications (`docs/architecture/`):**
+  - `SYSTEM_ARCHITECTURE.md` — Modular monolith trade-off analysis, 18 logical components, 5 trust boundaries, and core operational sequence diagrams.
+  - `WORKFLOW_ENGINE.md` — Conceptual Workflow/Task/Capability models, DAG dependency rules, Workflow & Task state machines, effectively-once internal guarantees (leases, fencing tokens, idempotency, transactional outbox), retry policies, and rollback vs. compensation.
+  - `AI_ORCHESTRATION.md` — 10-step AI Planner pipeline, least-privilege AI Execution Agents, Tool & Credential Proxy isolation, 13 AI failure defenses, and 6-gate independent verification.
+  - `DATA_FLOW.md` — Cross-boundary data flow, secret isolation, PWA sync flow, and sensitivity matrix.
+  - `DATABASE_SCHEMA.md` — Engine-neutral logical schema covering all 22 core entities + 4 transactional supporting tables (`UNRESOLVED` DB engine `DEC-005`).
+  - `API_CONTRACTS.md` — Proposed `/api/v1` endpoint catalog with auth, RBAC, schemas, idempotency, optimistic concurrency, error envelopes, and rate limits.
+  - `PWA_ARCHITECTURE.md` — Verified cross-browser PWA matrix (Chrome, Firefox, Safari/iOS), responsive views, safe Service Worker caching, honest offline boundary, sync reconciliation, Web Push limits, and PWA security.
+  - `SMART_CONTRACT_SPEC.md` — Selective Solana Rust program architecture, PDA lifecycle, 13 security mitigations, transaction/compute constraints, and off-chain/on-chain finality reconciliation.
+- **Security, Reliability & Privacy (`docs/security/`):**
+  - `SECURITY_THREAT_MODEL.md` — 70 threats analyzed across 9 domains (Auth, Authz, Workflow Manipulation, Executors, AI, Web/PWA, Infrastructure, Solana, Abuse).
+  - `FAILURE_MODES_AND_MITIGATIONS.md` — 64 structured failure modes across 7 domains separating Prevention, Detection, Mitigation, and Recovery (with explicit limits on automatic recovery).
+  - `PRIVACY_AND_DATA_GOVERNANCE.md` — 4-tier data classification, POPIA (South Africa) & GDPR mapping, retention schedule, zero-PII on-chain invariant, and pseudonymized immutable audit compatibility (`DEC-016`).
+- **Engineering, QA & Operations (`docs/engineering/`):**
+  - `TESTING_STRATEGY.md` — 17 testing levels, property-based & adversarial testing methodology, and 10 formal protocol invariants (`INV-001`–`INV-010`).
+  - `TEST_CASES.md` — 83 detailed test cases across 10 domains (accurately marked `NOT EXECUTED` / `NOT RUN`).
+  - `OBSERVABILITY_AND_OPERATIONS.md` — Redacted JSON structured logging, OpenTelemetry tracing, 11 core metrics, alerting matrix, and runbook standards.
+  - `PERFORMANCE_AND_SCALABILITY.md` — Proposed latency/throughput targets, bottleneck mitigations, and measured scaling triggers.
+  - `DEPLOYMENT_AND_INFRASTRUCTURE.md` — 5-environment topology, CI/CD gates, Expand-and-Contract DB migrations, PWA cache headers, backups/PITR, rollback, and Solana Localnet/Devnet/Mainnet progression.
+  - `DEVELOPMENT_ROADMAP.md` — Phased delivery roadmap (Phase 0 through Phase 5) with clear exit gates.
+  - `DOCUMENTATION_GOVERNANCE.md` — Ownership, mandatory update triggers, decision approval, source verification, and consistency audits.
+- **Design & Governance (`docs/design/`, `docs/decisions/`, `docs/status/`, `docs/tasks/`, `.ai/`, root):**
+  - `DESIGN_SYSTEM.md`, `UX_REQUIREMENTS.md`, `DECISIONS_LOG.md` (`DEC-001`–`DEC-016`), `CURRENT_STATE.md`, `TASK_SPECIFICATION_TEMPLATE.md`, `.ai/AI_RULES.md`, `AGENTS.md`, `README.md`.
+
+### Notes
+- **No application source code, database migrations, or Solana programs were created in this milestone.** Repository status is verified in `docs/status/CURRENT_STATE.md`.

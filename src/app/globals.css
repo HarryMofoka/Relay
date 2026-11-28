@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-plus-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-brand-midnight: #05090E;
+  --color-brand-midnightBlue: #08131F;
+  --color-brand-accentCyan: #1282A2;
+  --color-brand-cardDark: #121316;
+  --color-brand-softWhite: #F6F6F4;
+  --color-brand-borderLight: #E8E8E5;
+  --color-brand-electricBlue: #1A5CFF;
+  --color-brand-deepBlue: #0B3FD9;
+
+  --shadow-glow: 0 0 70px -10px rgba(18, 130, 162, 0.25);
+  --shadow-floating-ui: 0 25px 60px -15px rgba(0, 0, 0, 0.45), 0 0 1px 1px rgba(255, 255, 255, 0.1);
+  --shadow-subtle-card: 0 10px 30px -10px rgba(0, 0, 0, 0.06);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@keyframes subtleDrift {
+  0%, 100% {
+    opacity: 0.35;
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    opacity: 0.58;
+    transform: translateY(-15px) scale(1.06);
+  }
+}
+
+@keyframes signalFlow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-glow {
+  animation: subtleDrift 8s ease-in-out infinite alternate;
+}
+
+.animate-signal-flow {
+  stroke-dasharray: 6 8;
+  animation: signalFlow 1.2s linear infinite;
+}
+
+.animate-marquee {
+  animation: marqueeScroll 34s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+.hero-glow-bg {
+  background: radial-gradient(circle at 50% 25%, #0B253A 0%, #06111C 45%, #05090E 95%);
+}
+
+.beam-overlay {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(18, 130, 162, 0.22), transparent 70%);
+  background-size: 80px 80px, 80px 80px, 100% 100%;
+}
+
+.dark-section-bg {
+  background: radial-gradient(circle at 15% 15%, #0C2236 0%, #07101A 45%, #05090E 100%);
+}
+
+.watermark-text {
+  user-select: none;
+  pointer-events: none;
+}
+
+.spotlight-card {
+  position: relative;
+}
+
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background: radial-gradient(
+    420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(34, 211, 238, 0.14),
+    transparent 45%
+  );
+}
+
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.spotlight-card-light::before {
+  background: radial-gradient(
+    420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(26, 92, 255, 0.08),
+    transparent 45%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-glow,
+  .animate-signal-flow,
+  .animate-marquee {
+    animation: none !important;
+  }
+}

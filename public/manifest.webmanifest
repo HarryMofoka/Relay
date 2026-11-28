@@ -1,0 +1,18 @@
+{
+  "name": "RELAY — Digital Workflow Execution Protocol",
+  "short_name": "RELAY",
+  "description": "Coordinate AI, people & APIs. Execute fault-tolerant digital workflows with RELAY.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#05090E",
+  "theme_color": "#05090E",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
