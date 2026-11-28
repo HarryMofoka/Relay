@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Full-Screen Liquid-Glass Sign Up (Onboarding) & Reversed Sign In Pages (`2026-11-29`)
+- **`src/components/AuthBackdrop.tsx`**: Extracted shared full-viewport CloudFront atmospheric video backdrop (`scale-[1.08]`, `1.25x` playback rate, GSAP `requestAnimationFrame` mouse parallax).
+- **`/signup` (`src/app/signup/page.tsx` + `src/components/SignupFlow.tsx`)**: Full-screen split layout with the frosted liquid-glass panel on the **left** and the open cinematic video backdrop + dynamic mini flow preview on the **right**, featuring a 3-step low-friction onboarding flow (1-click Google/Microsoft or 2-field email/password with `?email=` pre-fill → auto-suggested workspace name + 1-tap team size → 1-tap starter flow template + pre-enabled human approval toggle → workspace-ready preview).
+- **`/login` (`src/app/login/page.tsx` + `src/components/LoginFlow.tsx`)**: Reversed full-screen split layout with the open cinematic video backdrop on the **left** and the frosted liquid-glass Sign In panel on the **right** (Google / Passkey SSO, Password + Magic Link switcher, honest UI preview feedback).
+- Wired landing header (`LOG IN` → `/login`, `START FREE` → `/signup`), hero CTA, and pre-footer email CTA (`/signup?email=...`), verified zero jargon hits and `typecheck` / `lint` / `build` (`exit 0`).
+
 ### Changed — Cinematic Liquid-Glass Redesign & Fluid SVG Workflow Diagrams (`2026-11-29`)
 - Redesigned the entire RELAY landing experience into the Cinematic Obsidian & Liquid-Glass aesthetic (`Instrument Serif`, `Barlow`, `Inter`, `Dirtyline`, `JetBrains Mono`, exact `.liquid-glass` specular border utility) while migrating only RELAY's plain-language writing content and removing dense text sections:
   - **`src/components/CinematicHero.tsx`**: Full-viewport fixed CloudFront video (`scale-[1.08]`, `1.25x` playback speed) with GSAP `requestAnimationFrame` mouse parallax, fixed `.liquid-glass` header (`RELAY™`, 4 nav links, `START FREE`), centered `Inter` 2-line hero headline, white glow CTA pill, and `Lock` security statement.

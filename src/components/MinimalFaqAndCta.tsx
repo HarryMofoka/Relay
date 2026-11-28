@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ensureGsapPlugins, gsap, useGSAP } from "@/lib/gsap";
-import { ArrowRight, CheckCircle2, ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 
 const FAQS = [
   {
@@ -26,10 +27,10 @@ const FAQS = [
 export function MinimalFaqAndCta() {
   ensureGsapPlugins();
 
+  const router = useRouter();
   const sectionRef = useRef<HTMLElement>(null);
   const [openIdx, setOpenIdx] = useState<number | null>(0);
   const [email, setEmail] = useState("");
-  const [submitted, setSubmitted] = useState(false);
 
   useGSAP(
     () => {
@@ -54,9 +55,9 @@ export function MinimalFaqAndCta() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
-    setSubmitted(true);
-    setEmail("");
+    const trimmed = email.trim();
+    if (!trimmed) return;
+    router.push(`/signup?email=${encodeURIComponent(trimmed)}`);
   };
 
   return (
@@ -155,35 +156,28 @@ export function MinimalFaqAndCta() {
           </p>
 
           <div className="mt-8 flex justify-center">
-            {submitted ? (
-              <div className="liquid-glass inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full text-emerald-300 text-sm">
-                <CheckCircle2 size={16} />
-                You&apos;re on the list. We&apos;ll send your workspace invite soon.
-              </div>
-            ) : (
-              <form
-                onSubmit={handleSubmit}
-                className="liquid-glass flex flex-col sm:flex-row items-center gap-2 p-1.5 rounded-2xl sm:rounded-full w-full max-w-md"
+            <form
+              onSubmit={handleSubmit}
+              className="liquid-glass flex flex-col sm:flex-row items-center gap-2 p-1.5 rounded-2xl sm:rounded-full w-full max-w-md"
+            >
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter your work email"
+                aria-label="Work email to start onboarding"
+                className="w-full sm:flex-1 bg-transparent text-white placeholder-white/45 text-sm px-4 py-2.5 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl sm:rounded-full bg-white text-black text-sm font-medium transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_0_28px_4px_rgba(255,255,255,0.22)] active:scale-[0.97] cursor-pointer whitespace-nowrap"
+                style={{ fontFamily: "'Inter', sans-serif" }}
               >
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your work email"
-                  aria-label="Work email for early access"
-                  className="w-full sm:flex-1 bg-transparent text-white placeholder-white/45 text-sm px-4 py-2.5 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl sm:rounded-full bg-white text-black text-sm font-medium transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_0_28px_4px_rgba(255,255,255,0.22)] active:scale-[0.97] cursor-pointer whitespace-nowrap"
-                  style={{ fontFamily: "'Inter', sans-serif" }}
-                >
-                  Start Free
-                  <ArrowRight size={15} />
-                </button>
-              </form>
-            )}
+                Start Free
+                <ArrowRight size={15} />
+              </button>
+            </form>
           </div>
         </div>
       </div>

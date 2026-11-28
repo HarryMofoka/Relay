@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { gsap } from "@/lib/gsap";
 import { Lock, Menu, X } from "lucide-react";
 
@@ -127,14 +128,22 @@ export function CinematicHero() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2.5">
-          <a
-            href="#signup"
+        <div className="flex items-center gap-3">
+          <Link
+            href="/login"
+            className="hidden sm:inline-block text-[11px] font-medium tracking-[0.12em] text-white/75 hover:text-white px-2.5 py-2 transition-colors duration-200"
+            style={{ fontFamily: "'Inter', sans-serif" }}
+          >
+            LOG IN
+          </Link>
+
+          <Link
+            href="/signup"
             className="liquid-glass rounded-full px-5 py-2.5 text-[11px] font-medium tracking-[0.12em] text-white/90 hover:text-white transition-colors duration-200 hover:bg-white/[0.06]"
             style={{ fontFamily: "'Inter', sans-serif" }}
           >
             START FREE
-          </a>
+          </Link>
 
           <button
             type="button"
@@ -162,6 +171,15 @@ export function CinematicHero() {
               {item.label}
             </a>
           ))}
+          <div className="h-px bg-white/10 my-1.5 mx-2" />
+          <Link
+            href="/login"
+            onClick={() => setMobileMenuOpen(false)}
+            className="px-4 py-3 rounded-2xl text-[12px] font-medium tracking-[0.14em] text-white/85 hover:text-white hover:bg-white/[0.06] transition-colors"
+            style={{ fontFamily: "'Inter', sans-serif" }}
+          >
+            LOG IN
+          </Link>
         </div>
       )}
 
@@ -207,13 +225,13 @@ export function CinematicHero() {
             </span>
           </p>
 
-          <a
-            href="#flows"
+          <Link
+            href="/signup"
             className="bg-white text-black text-[15px] font-medium rounded-full px-8 py-3.5 transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_0_32px_4px_rgba(255,255,255,0.2)] active:scale-[0.97]"
             style={{ fontFamily: "'Inter', sans-serif" }}
           >
-            Explore live flows
-          </a>
+            Start a workflow free
+          </Link>
 
           <div
             className="flex items-center gap-2 text-[11px] font-medium tracking-[0.14em] text-white/70"
