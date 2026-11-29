@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Existing Architecture Audit & Solana/Backend Integration Roadmap (`2026-11-29`)
+- Added `docs/architecture/EXISTING_ARCHITECTURE_AUDIT.md` documenting the verified tech stack, repository tree, 13-page frontend inventory, custom slider audit, live vs. simulated/mocked execution paths, data models, frontend-to-backend/on-chain integration map, 7 architectural conflicts against the approved Solana specification (`C-1`–`C-7`), security review, and 7 owner decisions (`OD-1`–`OD-7`).
+- Added `docs/architecture/INTEGRATION_ROADMAP.md` detailing the 8-stage dependency-ordered integration plan tailored to the existing Next.js 16 + Supabase PostgreSQL 17 + Rust Axum codebase and Solana coordination program.
+
 ### Updated — Factual Ledger & Test Catalog Sync (`2026-11-29`)
 - Updated `docs/status/CURRENT_STATE.md` and `docs/engineering/TEST_CASES.md` with verified Phase 0–2 implementation status, `14/14` passing Vitest unit/security tests, full production `next build` route verification, and zero banned jargon hits across all 12 authenticated/offline `.tsx` files.
 
