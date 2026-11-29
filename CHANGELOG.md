@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Full-Screen `/settings` Workspace, Privacy & PWA Storage Console (`2026-11-29`)
+- Implemented edge-to-edge full-screen `/settings` (`src/app/(app)/settings/page.tsx`) with profile/session security info, isolated workspace creation & switcher, POPIA/GDPR data governance summary, live PWA install & standalone status, iOS Safari install guide, honest offline capability boundaries (`DEC-015`), and shared-device `Clear Local Device Data` purge control.
+
 ### Added — Full-Screen `/notifications` Alert Inbox (`2026-11-29`)
 - Implemented edge-to-edge full-screen `/notifications` (`src/app/(app)/notifications/page.tsx`) with severity & unread filters, privacy-safe summary cards, individual mark-read and Mark All Read controls synced with `AppShell` badge counts, and direct workflow/approval deep links.
 
