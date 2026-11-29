@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Full-Screen `/executors` Team & AI Agent Governance (`2026-11-29`)
+- Implemented edge-to-edge full-screen `/executors` (`src/app/(app)/executors/page.tsx`) with filterable worker directory (People, AI Agents, App Services), capability-scoped registration with SSRF HTTPS endpoint enforcement, and admin Approve / Suspend / Revoke trust governance controls.
+
 ### Added — Full-Screen `/approvals` Decision Workspace (`2026-11-29`)
 - Implemented edge-to-edge full-screen `/approvals` (`src/app/(app)/approvals/page.tsx`) with split queue/review layout, parent workflow deep links, downstream side-effect impact summary, deadline display, visually separated Approve & Reject actions, mandatory rationale validation on reject, and strict offline disablement (`DEC-015`).
 
