@@ -2,14 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { gsap } from "@/lib/gsap";
 import { AuthBackdrop } from "@/components/AuthBackdrop";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   ArrowRight,
   CheckCircle2,
   Eye,
   EyeOff,
   KeyRound,
+  Loader2,
   Lock,
   Mail,
 } from "lucide-react";
@@ -17,13 +20,16 @@ import {
 type SignInMode = "password" | "magic_link";
 
 export function LoginFlow() {
+  const router = useRouter();
   const formRef = useRef<HTMLDivElement>(null);
 
   const [mode, setMode] = useState<SignInMode>("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [submittedVia, setSubmittedVia] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [magicLinkSent, setMagicLinkSent] = useState(false);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -33,17 +39,71 @@ export function LoginFlow() {
       { opacity: 0, y: 14 },
       { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }
     );
-  }, [mode, submittedVia]);
+  }, [mode, magicLinkSent]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg("");
     if (!email.trim()) return;
-    setSubmittedVia(mode === "magic_link" ? "Magic Link" : "Email & Password");
+
+    setBusy(true);
+    try {
+      const supabase = getSupabaseBrowserClient();
+
+      if (mode === "magic_link") {
+        const { error } = await supabase.auth.signInWithOtp({
+          email: email.trim(),
+          options: {
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+          },
+        });
+        if (error) {
+          setErrorMsg("Could not send sign-in link right now. Please try again.");
+          return;
+        }
+        setMagicLinkSent(true);
+        return;
+      }
+
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (error) {
+        // Generic error to prevent account email enumeration (UX_REQUIREMENTS.md Sec 1.2)
+        setErrorMsg("Invalid email or password. Please check your credentials and try again.");
+        return;
+      }
+
+      router.push("/dashboard");
+      router.refresh();
+    } catch {
+      setErrorMsg("Could not connect to authentication service. Check your connection.");
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleSso = (provider: string) => {
-    if (!email.trim()) setEmail("alex@studio.co");
-    setSubmittedVia(provider);
+  const handleOAuth = async () => {
+    setErrorMsg("");
+    setBusy(true);
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+        },
+      });
+      if (error) {
+        setErrorMsg("Google sign-in is not configured yet — sign in with email below.");
+      }
+    } catch {
+      setErrorMsg("Could not launch OAuth sign-in. Continue with email below.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -51,17 +111,15 @@ export function LoginFlow() {
       className="relative min-h-screen lg:h-screen lg:overflow-hidden bg-black text-white"
       style={{ fontFamily: "'Barlow', sans-serif" }}
     >
-      {/* Shared Full-Viewport Atmospheric Video Background */}
       <AuthBackdrop />
 
-      {/* Full-Screen Split REVERSED: LEFT Open Cinematic Background | RIGHT Frosted Glass */}
+      {/* REVERSED Full-Screen Split: LEFT Open Video Background | RIGHT Frosted Glass */}
       <div className="relative z-10 min-h-screen lg:h-full grid grid-cols-1 lg:grid-cols-12">
-        {/* LEFT SIDE: Open Cinematic Video Background + Minimal Ambient Presence */}
+        {/* LEFT SIDE: Open Cinematic Video Background */}
         <aside
           aria-label="RELAY workspace continuity preview"
           className="hidden lg:flex lg:col-span-6 xl:col-span-7 relative flex-col justify-between p-12 xl:p-16"
         >
-          {/* Top-Left Wordmark over Open Cinematic Background */}
           <div>
             <Link
               href="/"
@@ -72,7 +130,6 @@ export function LoginFlow() {
             </Link>
           </div>
 
-          {/* Bottom-Left Quiet Editorial Statement + Tiny Fluid Pulse */}
           <div className="max-w-md pointer-events-none">
             <div className="liquid-glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[10px] font-mono tracking-[0.14em] uppercase text-white/80 mb-5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-soft-beacon" />
@@ -89,7 +146,6 @@ export function LoginFlow() {
               </span>
             </h2>
 
-            {/* Minimal Fluid Line Accent */}
             <div className="mt-6 liquid-glass-panel rounded-2xl px-4 py-3.5 max-w-sm">
               <div className="flex items-center justify-between text-[11px] font-mono text-white/65 mb-2">
                 <span>ACTIVE FLOWS</span>
@@ -122,7 +178,6 @@ export function LoginFlow() {
           aria-label="Sign in to RELAY"
           className="lg:col-span-6 xl:col-span-5 min-h-screen lg:min-h-0 lg:h-full bg-black/58 backdrop-blur-2xl border-t lg:border-t-0 lg:border-l border-white/[0.12] shadow-[inset_1px_0_0_rgba(255,255,255,0.08)] flex flex-col justify-between px-6 sm:px-10 lg:px-14 py-7 sm:py-9 overflow-y-auto"
         >
-          {/* Top Bar */}
           <div className="flex items-center justify-between gap-4">
             <Link
               href="/"
@@ -144,9 +199,8 @@ export function LoginFlow() {
             </div>
           </div>
 
-          {/* Center Form */}
           <div ref={formRef} className="my-auto py-8 max-w-md w-full mx-auto">
-            {submittedVia ? (
+            {magicLinkSent ? (
               <div>
                 <div className="w-11 h-11 rounded-full bg-emerald-400/15 border border-emerald-400/35 text-emerald-300 flex items-center justify-center mb-5">
                   <CheckCircle2 size={20} strokeWidth={1.7} />
@@ -155,42 +209,22 @@ export function LoginFlow() {
                   className="text-3xl sm:text-[34px] font-normal tracking-[-0.02em] text-white leading-[1.12]"
                   style={{ fontFamily: "'Inter', sans-serif" }}
                 >
-                  {mode === "magic_link" && submittedVia === "Magic Link"
-                    ? "Check your"
-                    : "Sign-in preview"}{" "}
-                  <span className="font-serif italic text-white/70 font-normal">
-                    {mode === "magic_link" && submittedVia === "Magic Link" ? "inbox." : "ready."}
-                  </span>
+                  Check your{" "}
+                  <span className="font-serif italic text-white/70 font-normal">inbox.</span>
                 </h1>
                 <p className="text-sm text-white/55 mt-2.5 leading-relaxed">
-                  {submittedVia === "Magic Link"
-                    ? `A passwordless link preview was triggered for ${email}.`
-                    : `Authenticated UI flow verified via ${submittedVia} for ${email || "your workspace"}.`}
+                  We sent a one-time sign-in link to <span className="text-white">{email}</span>.
+                  Open it on this device to enter your workspace.
                 </p>
 
-                <div className="mt-5 rounded-2xl bg-white/[0.03] border border-white/[0.1] p-4 text-xs text-white/55 leading-relaxed">
-                  Interactive UI preview — live workspace authentication connects when the backend
-                  session service is deployed.
-                </div>
-
-                <div className="mt-6 flex flex-col sm:flex-row gap-3">
-                  <Link
-                    href="/#flows"
-                    className="flex-1 bg-white text-black text-sm font-medium rounded-full py-3 px-6 inline-flex items-center justify-center gap-2 transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_28px_4px_rgba(255,255,255,0.2)]"
-                    style={{ fontFamily: "'Inter', sans-serif" }}
-                  >
-                    Back to RELAY
-                    <ArrowRight size={15} />
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setSubmittedVia(null)}
-                    className="liquid-glass rounded-full py-3 px-5 text-xs font-medium tracking-[0.1em] uppercase text-white/85 hover:text-white cursor-pointer"
-                    style={{ fontFamily: "'Inter', sans-serif" }}
-                  >
-                    Try again
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setMagicLinkSent(false)}
+                  className="mt-6 liquid-glass rounded-full py-2.5 px-5 text-xs font-medium tracking-[0.1em] uppercase text-white/85 hover:text-white cursor-pointer"
+                  style={{ fontFamily: "'Inter', sans-serif" }}
+                >
+                  Use another method
+                </button>
               </div>
             ) : (
               <div>
@@ -205,65 +239,41 @@ export function LoginFlow() {
                   Sign in to view active workflows, pending approvals, and team runs.
                 </p>
 
-                {/* 1-Click SSO */}
                 <div className="grid grid-cols-2 gap-2.5 mt-6">
                   <button
                     type="button"
-                    onClick={() => handleSso("Google")}
-                    className="liquid-glass rounded-full py-2.5 px-4 text-xs font-medium text-white/90 hover:text-white hover:bg-white/[0.06] inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    disabled={busy}
+                    onClick={handleOAuth}
+                    className="liquid-glass rounded-full py-2.5 px-4 text-xs font-medium text-white/90 hover:text-white hover:bg-white/[0.06] inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
                     style={{ fontFamily: "'Inter', sans-serif" }}
                   >
-                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" aria-hidden="true">
-                      <path
-                        fill="currentColor"
-                        d="M21.35 11.1h-9.18v2.98h5.27c-.23 1.24-.94 2.29-2 3v2.49h3.23c1.89-1.74 2.98-4.3 2.98-7.35 0-.71-.07-1.4-.3-2.12Z"
-                      />
-                      <path
-                        fill="currentColor"
-                        opacity="0.7"
-                        d="M12.17 22c2.7 0 4.97-.9 6.63-2.43l-3.23-2.49c-.9.6-2.05.96-3.4.96-2.61 0-4.82-1.76-5.61-4.13H3.23v2.57A10 10 0 0 0 12.17 22Z"
-                      />
-                      <path
-                        fill="currentColor"
-                        opacity="0.55"
-                        d="M6.56 13.91a6 6 0 0 1 0-3.82V7.52H3.23a10 10 0 0 0 0 8.96l3.33-2.57Z"
-                      />
-                      <path
-                        fill="currentColor"
-                        opacity="0.85"
-                        d="M12.17 5.96c1.47 0 2.79.5 3.83 1.5l2.87-2.87C17.13 2.96 14.87 2 12.17 2a10 10 0 0 0-8.94 5.52l3.33 2.57c.79-2.37 3-4.13 5.61-4.13Z"
-                      />
-                    </svg>
                     Google
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => handleSso("Passkey")}
-                    className="liquid-glass rounded-full py-2.5 px-4 text-xs font-medium text-white/90 hover:text-white hover:bg-white/[0.06] inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    disabled={busy}
+                    onClick={() => setMode("magic_link")}
+                    className="liquid-glass rounded-full py-2.5 px-4 text-xs font-medium text-white/90 hover:text-white hover:bg-white/[0.06] inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
                     style={{ fontFamily: "'Inter', sans-serif" }}
                   >
                     <KeyRound size={13} />
-                    Passkey
+                    Magic Link
                   </button>
                 </div>
 
-                {/* Divider */}
                 <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-[0.14em] text-white/35">
                   <span className="h-px flex-1 bg-white/10" />
                   <span>or email</span>
                   <span className="h-px flex-1 bg-white/10" />
                 </div>
 
-                {/* Mode Switcher: Password vs Magic Link */}
                 <div className="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-white/[0.04] border border-white/[0.09] mb-5">
                   <button
                     type="button"
                     onClick={() => setMode("password")}
                     className={`rounded-full py-1.5 text-[11px] font-medium transition-all cursor-pointer ${
-                      mode === "password"
-                        ? "bg-white text-black"
-                        : "text-white/60 hover:text-white"
+                      mode === "password" ? "bg-white text-black" : "text-white/60 hover:text-white"
                     }`}
                     style={{ fontFamily: "'Inter', sans-serif" }}
                   >
@@ -273,9 +283,7 @@ export function LoginFlow() {
                     type="button"
                     onClick={() => setMode("magic_link")}
                     className={`rounded-full py-1.5 text-[11px] font-medium transition-all cursor-pointer ${
-                      mode === "magic_link"
-                        ? "bg-white text-black"
-                        : "text-white/60 hover:text-white"
+                      mode === "magic_link" ? "bg-white text-black" : "text-white/60 hover:text-white"
                     }`}
                     style={{ fontFamily: "'Inter', sans-serif" }}
                   >
@@ -300,7 +308,7 @@ export function LoginFlow() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@company.com"
-                      className="w-full rounded-2xl bg-white/[0.04] border border-white/[0.14] focus:border-white/45 px-4 py-3 text-sm text-white placeholder-white/35 focus:outline-none transition-colors"
+                      className="w-full rounded-2xl bg-white/[0.04] border border-white/[0.14] focus:border-white/45 px-4 py-3 text-base sm:text-sm text-white placeholder-white/35 focus:outline-none transition-colors"
                     />
                   </div>
 
@@ -331,7 +339,7 @@ export function LoginFlow() {
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="Enter your password"
-                          className="w-full rounded-2xl bg-white/[0.04] border border-white/[0.14] focus:border-white/45 pl-4 pr-11 py-3 text-sm text-white placeholder-white/35 focus:outline-none transition-colors"
+                          className="w-full rounded-2xl bg-white/[0.04] border border-white/[0.14] focus:border-white/45 pl-4 pr-11 py-3 text-base sm:text-sm text-white placeholder-white/35 focus:outline-none transition-colors"
                         />
                         <button
                           type="button"
@@ -345,11 +353,19 @@ export function LoginFlow() {
                     </div>
                   )}
 
+                  {errorMsg && (
+                    <p className="text-xs text-rose-300" role="alert">
+                      {errorMsg}
+                    </p>
+                  )}
+
                   <button
                     type="submit"
-                    className="w-full mt-2 bg-white text-black text-sm font-medium rounded-full py-3.5 px-6 inline-flex items-center justify-center gap-2 transition-all duration-300 hover:scale-[1.015] hover:shadow-[0_0_30px_4px_rgba(255,255,255,0.2)] active:scale-[0.985] cursor-pointer"
+                    disabled={busy}
+                    className="w-full mt-2 bg-white text-black text-sm font-medium rounded-full py-3.5 px-6 inline-flex items-center justify-center gap-2 transition-all duration-300 hover:scale-[1.015] hover:shadow-[0_0_30px_4px_rgba(255,255,255,0.2)] active:scale-[0.985] cursor-pointer disabled:opacity-50"
                     style={{ fontFamily: "'Inter', sans-serif" }}
                   >
+                    {busy ? <Loader2 size={15} className="animate-spin" /> : null}
                     {mode === "magic_link" ? (
                       <>
                         <Mail size={15} />
@@ -367,7 +383,6 @@ export function LoginFlow() {
             )}
           </div>
 
-          {/* Bottom Security Row */}
           <div
             className="flex items-center gap-2 text-[10px] font-medium tracking-[0.14em] text-white/50 pt-4"
             style={{ fontFamily: "'Inter', sans-serif" }}

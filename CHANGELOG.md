@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Phase 2A: Supabase Auth SSR, Proxy Middleware & Live `/api/v1` Endpoints (`2026-11-29`)
+- Implemented `@supabase/ssr` browser/server clients (`src/lib/supabase/client.ts`, `src/lib/supabase/server.ts`), Next.js 16 session refresh & protected route proxy (`src/proxy.ts`), and `/auth/callback` code exchange handler.
+- Implemented live RLS-backed `/api/v1` routes matching `API_CONTRACTS.md` with standard error envelopes, `X-Correlation-ID`, and `Cache-Control: no-store`: `/auth/me`, `/workspaces`, `/workflows`, `/workflows/plan`, `/workflows/[id]`, `/workflows/[id]/activate`, `/workflows/[id]/control`, `/tasks/[id]/recover`, `/approvals`, `/approvals/[id]/decision`, `/executors`, `/integrations`, `/audit`, and `/notifications`.
+- Wired `/signup` (`SignupFlow.tsx`) and `/login` (`LoginFlow.tsx`) directly to live Supabase Auth (`signUp`, `signInWithPassword`, `signInWithOtp`, `signInWithOAuth`, `bootstrap_user_workspace` RPC).
+
 ### Added — Phase 1C: Rust (Axum + Tokio + SQLx) Modular Monolith Backend & CI (`2026-11-29`)
 - Implemented `backend/` Rust crate (`Cargo.toml`, `src/main.rs`, `src/engine/mod.rs`, `src/auth/mod.rs`, `src/routes/mod.rs`, `src/workers/mod.rs`, `Dockerfile`) mirroring RELAY's Kahn's cycle validator, `DEC-002`/`INV-003`/`INV-005`/`INV-009` state-machine invariants, Supabase JWT + `public.memberships` RBAC guard, `SKIP LOCKED` task claim route, Lease Reaper, and Transactional Outbox Relay.
 - Added `.github/workflows/ci.yml` for automated Web/PWA and Rust CI gates. (Rust binary is marked `UNTESTED` locally because `rustc`/`cargo` is not installed on this Windows host.)
