@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Stage 2: Anchor Solana Program Foundation (`2026-11-29`)
+- Scaffolded `programs/relay-coordination/` Anchor Rust crate (`Anchor.toml`, `Cargo.toml`, `state.rs`, `errors.rs`, `events.rs`) defining exact approved `WorkflowAccount` (110B), `ExecutorPermission` (90B), `ExecutionAttestation` (186B), `WorkflowStatus`, `ExecutionOutcome`, canonical PDA seed constants, custom `RelayError` variants, and structured events.
+
 ### Added — Stage 1: Canonical Domain-Separated Hashing, Custom Liquid-Glass Sliders & Spec Alignment (`2026-11-29`)
 - Promoted `DEC-010` (`Anchor` Rust) to `CONFIRMED` in `docs/decisions/DECISIONS_LOG.md`, aligned `docs/architecture/SMART_CONTRACT_SPEC.md` with the approved Section 4 v1 coordination model, and added `docs/architecture/CANONICAL_HASHING_SPEC.md`.
 - Implemented unified RFC 8785 canonical JSON + domain-separated SHA-256 (`RELAY:WORKFLOW:V1`, `RELAY:TASK:V1`, `RELAY:RESULT:V1`, `RELAY:EVIDENCE:V1`) in both TypeScript (`src/lib/canonical/hash.ts`) and Rust (`backend/src/canonical/mod.rs`), wired into `validator.ts`, `verifier.ts`, and `backend/src/engine/mod.rs`, with 5 new Vitest tests (`src/lib/__tests__/canonical.test.ts`).
