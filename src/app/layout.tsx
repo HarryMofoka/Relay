@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono } from "next/font/google";
+import { PwaProvider } from "@/components/PwaRegistrar";
 import "./globals.css";
 
 const jetbrainsMono = JetBrains_Mono({
@@ -14,8 +15,14 @@ export const metadata: Metadata = {
   description:
     "Coordinate AI agents, people, and business APIs inside one calm workflow. Completed work stays saved, every output is checked, and broken steps recover cleanly.",
   manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "RELAY",
+  },
   icons: {
     icon: "/icon.svg",
+    apple: "/icon.svg",
   },
 };
 
@@ -23,6 +30,7 @@ export const viewport: Viewport = {
   themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -33,7 +41,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={jetbrainsMono.variable}>
       <body className="bg-black text-white antialiased overflow-x-hidden selection:bg-white/20 selection:text-white">
-        {children}
+        <PwaProvider>{children}</PwaProvider>
       </body>
     </html>
   );

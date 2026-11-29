@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Phase 2B: Safe PWA Service Worker, IndexedDB Store, `/offline` & Full-Screen AppShell (`2026-11-29`)
+- Implemented `public/sw.js` (app-shell precache, strict `NetworkOnly` exclusion for `/api/*` and `/auth/*`, manual `SKIP_WAITING` update prompt, and `PURGE_USER_CACHE` logout hygiene) and updated `public/manifest.webmanifest` (`start_url: "/dashboard?source=pwa"`).
+- Implemented `src/lib/pwa/offline-store.ts` (workspace-scoped IndexedDB read-only summaries & local unconfirmed drafts with graceful `QuotaExceededError` handling and full logout purge), `src/components/PwaRegistrar.tsx`, and full-screen `/offline` page.
+- Implemented edge-to-edge full-screen `src/components/app/AppShell.tsx` and `src/app/(app)/layout.tsx` (desktop frosted rail sidebar + mobile sticky top bar & fixed bottom tab bar with `>= 44x44px` touch targets + offline/update banners + zero standalone center cards).
+
 ### Added — Phase 2A: Supabase Auth SSR, Proxy Middleware & Live `/api/v1` Endpoints (`2026-11-29`)
 - Implemented `@supabase/ssr` browser/server clients (`src/lib/supabase/client.ts`, `src/lib/supabase/server.ts`), Next.js 16 session refresh & protected route proxy (`src/proxy.ts`), and `/auth/callback` code exchange handler.
 - Implemented live RLS-backed `/api/v1` routes matching `API_CONTRACTS.md` with standard error envelopes, `X-Correlation-ID`, and `Cache-Control: no-store`: `/auth/me`, `/workspaces`, `/workflows`, `/workflows/plan`, `/workflows/[id]`, `/workflows/[id]/activate`, `/workflows/[id]/control`, `/tasks/[id]/recover`, `/approvals`, `/approvals/[id]/decision`, `/executors`, `/integrations`, `/audit`, and `/notifications`.

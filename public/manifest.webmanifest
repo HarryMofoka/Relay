@@ -1,10 +1,11 @@
 {
-  "name": "RELAY — Digital Workflow Execution Platform",
+  "name": "RELAY — Work That Keeps Moving",
   "short_name": "RELAY",
-  "description": "Coordinate AI, people & APIs with resilient workflows that preserve completed work and recover from failure.",
-  "start_url": "/",
+  "description": "Coordinate AI agents, people, and business APIs inside one calm, resilient workflow.",
+  "start_url": "/dashboard?source=pwa",
   "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#000000",
   "theme_color": "#000000",
   "icons": [
