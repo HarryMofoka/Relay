@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Full-Screen `/audit` Read-Only Activity Log (`2026-11-29`)
+- Implemented edge-to-edge full-screen `/audit` (`src/app/(app)/audit/page.tsx`) with category/text filters, chronological timeline, before/after state snapshot inspector (with mobile full-screen sheet), client-side JSON export, and strictly zero edit or delete controls.
+
 ### Added — Full-Screen `/integrations` Console & Disconnect Guard (`2026-11-29`)
 - Implemented edge-to-edge full-screen `/integrations` (`src/app/(app)/integrations/page.tsx`) with masked write-only credential registration, quick provider presets, live Test Connection health check, SSRF HTTPS enforcement, and active-workflow Disconnect Guard (`409 ACTIVE_WORKFLOWS_DEPENDENT` confirmation step).
 
