@@ -1,15 +1,21 @@
 /* RELAY Safe Service Worker (PWA_ARCHITECTURE.md Section 4 & 8)
  * - NEVER caches /api/*, /auth/*, or Supabase responses (NetworkOnly)
  * - NEVER blindly calls skipWaiting() mid-session (waits for explicit SKIP_WAITING message)
- * - Supports PURGE_USER_CACHE on logout / account switch
+ * - PURGE_USER_CACHE clears runtime/user caches while preserving the static app shell (`/offline`)
  */
 
-const CACHE_VERSION = "relay-shell-v1";
-const SHELL_PRECACHE = ["/offline", "/manifest.webmanifest", "/icon.svg"];
+const SHELL_CACHE = "relay-shell-v2";
+const SHELL_PRECACHE = [
+  "/offline",
+  "/manifest.webmanifest",
+  "/icon.svg",
+  "/icon-192.png",
+  "/icon-512.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(SHELL_PRECACHE)).catch(() => undefined)
+    caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_PRECACHE)).catch(() => undefined)
   );
 });
 
@@ -19,7 +25,7 @@ self.addEventListener("activate", (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((key) => key !== CACHE_VERSION).map((oldKey) => caches.delete(oldKey))
+          keys.filter((key) => key !== SHELL_CACHE).map((oldKey) => caches.delete(oldKey))
         )
       )
       .then(() => self.clients.claim())
@@ -35,8 +41,13 @@ self.addEventListener("message", (event) => {
   }
 
   if (data.type === "PURGE_USER_CACHE") {
+    // Preserve static public SHELL_CACHE (`/offline` & icons) so offline fallback still works after logout
     event.waitUntil(
-      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+      caches
+        .keys()
+        .then((keys) =>
+          Promise.all(keys.filter((k) => k !== SHELL_CACHE).map((k) => caches.delete(k)))
+        )
     );
   }
 });
@@ -56,15 +67,23 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Immutable Next.js static bundles -> CacheFirst
-  if (url.pathname.startsWith("/_next/static/") || url.pathname === "/icon.svg" || url.pathname === "/manifest.webmanifest") {
+  // Immutable Next.js static bundles and public icons -> CacheFirst
+  if (
+    url.pathname.startsWith("/_next/static/") ||
+    url.pathname === "/icon.svg" ||
+    url.pathname === "/icon-192.png" ||
+    url.pathname === "/icon-512.png" ||
+    url.pathname === "/icon-maskable-512.png" ||
+    url.pathname === "/apple-touch-icon.png" ||
+    url.pathname === "/manifest.webmanifest"
+  ) {
     event.respondWith(
       caches.match(req).then((cached) => {
         if (cached) return cached;
         return fetch(req).then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_VERSION).then((c) => c.put(req, copy)).catch(() => undefined);
+            caches.open(SHELL_CACHE).then((c) => c.put(req, copy)).catch(() => undefined);
           }
           return res;
         });
@@ -76,7 +95,9 @@ self.addEventListener("fetch", (event) => {
   // Navigation routes -> NetworkFirst with /offline fallback
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req).catch(() => caches.match("/offline").then((r) => r || new Response("Offline", { status: 503 })))
+      fetch(req).catch(() =>
+        caches.match("/offline").then((r) => r || new Response("Offline", { status: 503 }))
+      )
     );
   }
 });

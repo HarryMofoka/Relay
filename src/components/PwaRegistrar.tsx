@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -44,11 +44,20 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   );
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
+  // Only reload on controllerchange when explicitly initiated by the user clicking "Reload to apply"
+  const userRequestedUpdateRef = useRef(false);
 
   useEffect(() => {
     const onInstallPrompt = (e: Event) => {
       e.preventDefault();
       setInstallEvent(e as BeforeInstallPromptEvent);
+    };
+
+    const onControllerChange = () => {
+      if (userRequestedUpdateRef.current) {
+        userRequestedUpdateRef.current = false;
+        window.location.reload();
+      }
     };
 
     window.addEventListener("beforeinstallprompt", onInstallPrompt);
@@ -72,18 +81,21 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
         })
         .catch(() => undefined);
 
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        window.location.reload();
-      });
+      navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
     }
 
     return () => {
       window.removeEventListener("beforeinstallprompt", onInstallPrompt);
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+      }
     };
   }, []);
 
   const applyUpdate = () => {
-    waitingWorker?.postMessage({ type: "SKIP_WAITING" });
+    if (!waitingWorker) return;
+    userRequestedUpdateRef.current = true;
+    waitingWorker.postMessage({ type: "SKIP_WAITING" });
   };
 
   const promptInstall = async () => {

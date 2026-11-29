@@ -277,6 +277,9 @@ function WorkflowBuilderInner() {
     if (match) {
       setName(match.name);
       setObjective(match.objective);
+      if (match.mode) setMode(match.mode);
+      if (Array.isArray(match.tasks) && match.tasks.length > 0) setTasks(match.tasks);
+      if (Array.isArray(match.dependencies)) setDependencies(match.dependencies);
       setActiveLocalDraftId(match.local_draft_id);
       setLocalSaveNotice(`Loaded local draft saved ${new Date(match.saved_at).toLocaleString()} (stored on this device only).`);
     }
@@ -436,6 +439,9 @@ function WorkflowBuilderInner() {
       workspace_id: activeWorkspace.workspace_id,
       name: name.trim() || "Untitled Draft",
       objective: objective.trim() || "Saved on device",
+      mode,
+      tasks,
+      dependencies,
     });
     if (ok) {
       setActiveLocalDraftId(draftId);

@@ -1,16 +1,21 @@
 "use client";
 
+import type { DependencyDraft, TaskDraft } from "@/lib/engine/types";
+
 /**
  * RELAY Workspace-Scoped IndexedDB Offline Store (PWA_ARCHITECTURE.md Sec 5 & 6).
  * Strictly stores ONLY non-sensitive workflow summaries and local unconfirmed drafts.
  * NEVER stores credentials, access tokens, or secret payloads.
- * Gracefully catches Safari/iOS QuotaExceededError and purges completely on logout.
+ * Closes every IDBDatabase handle immediately after transactions so logout / clear
+ * never deadlocks with `onblocked`.
  */
 
 const DB_NAME = "relay_pwa_local_v1";
 const DB_VERSION = 1;
 const STORE_SUMMARIES = "workflow_summaries";
 const STORE_DRAFTS = "local_drafts";
+
+const openHandles = new Set<IDBDatabase>();
 
 export interface CachedWorkflowSummary {
   workflow_id: string;
@@ -28,6 +33,9 @@ export interface LocalWorkflowDraft {
   workspace_id: string;
   name: string;
   objective: string;
+  mode?: "AI_ASSISTED" | "MANUAL";
+  tasks?: TaskDraft[];
+  dependencies?: DependencyDraft[];
   saved_at: string;
   sync_status: "LOCAL_ONLY";
 }
@@ -51,12 +59,30 @@ function openRelayDb(): Promise<IDBDatabase | null> {
           d.createIndex("by_workspace", "workspace_id", { unique: false });
         }
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        const db = req.result;
+        openHandles.add(db);
+        // Close gracefully if another tab requests database deletion
+        db.onversionchange = () => {
+          db.close();
+          openHandles.delete(db);
+        };
+        resolve(db);
+      };
       req.onerror = () => resolve(null);
     } catch {
       resolve(null);
     }
   });
+}
+
+function closeDb(db: IDBDatabase) {
+  try {
+    db.close();
+  } catch {
+    // ignore
+  }
+  openHandles.delete(db);
 }
 
 export async function cacheWorkflowSummaries(
@@ -74,9 +100,20 @@ export async function cacheWorkflowSummaries(
       for (const item of summaries) {
         store.put({ ...item, workspace_id: workspaceId, synced_at: now });
       }
-      tx.oncomplete = () => resolve(true);
-      tx.onerror = () => resolve(false);
+      tx.oncomplete = () => {
+        closeDb(db);
+        resolve(true);
+      };
+      tx.onerror = () => {
+        closeDb(db);
+        resolve(false);
+      };
+      tx.onabort = () => {
+        closeDb(db);
+        resolve(false);
+      };
     } catch {
+      closeDb(db);
       resolve(false);
     }
   });
@@ -95,15 +132,25 @@ export async function readCachedWorkflowSummaries(
       const req = workspaceId
         ? store.index("by_workspace").getAll(workspaceId)
         : store.getAll();
-      req.onsuccess = () => resolve((req.result as CachedWorkflowSummary[]) ?? []);
-      req.onerror = () => resolve([]);
+      req.onsuccess = () => {
+        const rows = (req.result as CachedWorkflowSummary[]) ?? [];
+        closeDb(db);
+        resolve(rows);
+      };
+      req.onerror = () => {
+        closeDb(db);
+        resolve([]);
+      };
     } catch {
+      closeDb(db);
       resolve([]);
     }
   });
 }
 
-export async function saveLocalWorkflowDraft(draft: Omit<LocalWorkflowDraft, "saved_at" | "sync_status">): Promise<boolean> {
+export async function saveLocalWorkflowDraft(
+  draft: Omit<LocalWorkflowDraft, "saved_at" | "sync_status">
+): Promise<boolean> {
   const db = await openRelayDb();
   if (!db) return false;
 
@@ -115,9 +162,20 @@ export async function saveLocalWorkflowDraft(draft: Omit<LocalWorkflowDraft, "sa
         saved_at: new Date().toISOString(),
         sync_status: "LOCAL_ONLY",
       });
-      tx.oncomplete = () => resolve(true);
-      tx.onerror = () => resolve(false);
+      tx.oncomplete = () => {
+        closeDb(db);
+        resolve(true);
+      };
+      tx.onerror = () => {
+        closeDb(db);
+        resolve(false);
+      };
+      tx.onabort = () => {
+        closeDb(db);
+        resolve(false);
+      };
     } catch {
+      closeDb(db);
       resolve(false);
     }
   });
@@ -132,9 +190,17 @@ export async function listLocalWorkflowDrafts(workspaceId?: string): Promise<Loc
       const tx = db.transaction(STORE_DRAFTS, "readonly");
       const store = tx.objectStore(STORE_DRAFTS);
       const req = workspaceId ? store.index("by_workspace").getAll(workspaceId) : store.getAll();
-      req.onsuccess = () => resolve((req.result as LocalWorkflowDraft[]) ?? []);
-      req.onerror = () => resolve([]);
+      req.onsuccess = () => {
+        const rows = (req.result as LocalWorkflowDraft[]) ?? [];
+        closeDb(db);
+        resolve(rows);
+      };
+      req.onerror = () => {
+        closeDb(db);
+        resolve([]);
+      };
     } catch {
+      closeDb(db);
       resolve([]);
     }
   });
@@ -147,9 +213,16 @@ export async function deleteLocalWorkflowDraft(localDraftId: string): Promise<vo
     try {
       const tx = db.transaction(STORE_DRAFTS, "readwrite");
       tx.objectStore(STORE_DRAFTS).delete(localDraftId);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
+      tx.oncomplete = () => {
+        closeDb(db);
+        resolve();
+      };
+      tx.onerror = () => {
+        closeDb(db);
+        resolve();
+      };
     } catch {
+      closeDb(db);
       resolve();
     }
   });
@@ -157,11 +230,35 @@ export async function deleteLocalWorkflowDraft(localDraftId: string): Promise<vo
 
 /**
  * Mandatory logout & shared-device hygiene (PWA_ARCHITECTURE.md Sec 8).
+ * Explicitly clears object stores and closes all open IDB handles before deleting
+ * the database so `onblocked` never leaves stale workspace data behind.
  */
 export async function clearAllRelayLocalData(): Promise<void> {
   if (typeof window === "undefined") return;
   try {
     if ("indexedDB" in window) {
+      // First clear stores directly if DB is openable (guarantees purge even if another tab holds a lock)
+      const db = await openRelayDb();
+      if (db) {
+        await new Promise<void>((resolve) => {
+          try {
+            const tx = db.transaction([STORE_SUMMARIES, STORE_DRAFTS], "readwrite");
+            tx.objectStore(STORE_SUMMARIES).clear();
+            tx.objectStore(STORE_DRAFTS).clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch {
+            resolve();
+          }
+        });
+        closeDb(db);
+      }
+
+      // Close any remaining tracked handles in this tab before deleting database
+      for (const h of Array.from(openHandles)) {
+        closeDb(h);
+      }
+
       await new Promise<void>((resolve) => {
         const req = window.indexedDB.deleteDatabase(DB_NAME);
         req.onsuccess = () => resolve();

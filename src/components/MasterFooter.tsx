@@ -12,7 +12,6 @@ export function MasterFooter() {
   const floatLogoRef = useRef<HTMLDivElement>(null);
 
   const [email, setEmail] = useState("");
-  const [subscribed, setSubscribed] = useState(false);
 
   useGSAP(
     () => {
@@ -49,13 +48,6 @@ export function MasterFooter() {
     },
     { scope: footerRef }
   );
-
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) return;
-    setSubscribed(true);
-    setEmail("");
-  };
 
   return (
     <footer
@@ -253,32 +245,28 @@ export function MasterFooter() {
                     Stay ahead with RELAY.
                   </span>
                 </div>
-                {subscribed ? (
-                  <div className="text-xs font-medium text-emerald-300 bg-emerald-400/15 border border-emerald-400/30 px-4 py-2 rounded-full">
-                    Subscribed! Welcome to RELAY updates.
-                  </div>
-                ) : (
-                  <form
-                    onSubmit={handleSubscribe}
-                    className="liquid-glass flex items-center gap-2 p-1 rounded-full w-full sm:w-80"
+                <form
+                  action="/signup"
+                  method="get"
+                  className="liquid-glass flex items-center gap-2 p-1 rounded-full w-full sm:w-80"
+                >
+                  <input
+                    name="email"
+                    className="bg-transparent border-none text-base sm:text-xs text-white px-3 py-1.5 focus:outline-none focus:ring-0 flex-1 placeholder-white/45"
+                    placeholder="Enter work email"
+                    required
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                  <button
+                    className="bg-white hover:shadow-[0_0_24px_rgba(255,255,255,0.3)] text-black font-medium text-xs px-4 py-1.5 rounded-full transition-all whitespace-nowrap cursor-pointer"
+                    style={{ fontFamily: "'Inter', sans-serif" }}
+                    type="submit"
                   >
-                    <input
-                      className="bg-transparent border-none text-xs text-white px-3 py-1.5 focus:outline-none focus:ring-0 flex-1 placeholder-white/45"
-                      placeholder="Enter work email"
-                      required
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                    />
-                    <button
-                      className="bg-white hover:shadow-[0_0_24px_rgba(255,255,255,0.3)] text-black font-medium text-xs px-4 py-1.5 rounded-full transition-all whitespace-nowrap cursor-pointer"
-                      style={{ fontFamily: "'Inter', sans-serif" }}
-                      type="submit"
-                    >
-                      Subscribe
-                    </button>
-                  </form>
-                )}
+                    Start Free
+                  </button>
+                </form>
               </div>
             </div>
           </div>

@@ -36,7 +36,7 @@ export function RangeSlider({
   const [dragging, setDragging] = useState(false);
 
   const clamped = Math.min(max, Math.max(min, value));
-  const span = Math.max(1, max - min);
+  const span = max > min ? max - min : 1;
   const percent = ((clamped - min) / span) * 100;
 
   const snapValue = useCallback(
@@ -129,10 +129,10 @@ export function RangeSlider({
         role="slider"
         tabIndex={disabled ? -1 : 0}
         aria-labelledby={labelId}
-        aria-label={label}
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={clamped}
+        aria-valuetext={`${clamped}${unit ? ` ${unit}` : ""}`}
         aria-disabled={disabled}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}

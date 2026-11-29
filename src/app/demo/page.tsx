@@ -263,23 +263,31 @@ export default function InteractiveDemoPage() {
                 ? "Human Approvals Workspace"
                 : tab === "executors"
                 ? "Team & AI Agent Governance"
-                : "Read-Only Activity Log & Solana Proofs"}
+                : "Read-Only Activity & Verification Log"}
             </h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Mobile quick tab switcher */}
             <div className="lg:hidden flex flex-wrap gap-1.5">
-              {(["console", "studio", "approvals", "executors", "audit"] as const).map((t) => (
+              {(
+                [
+                  { id: "console", label: "Console" },
+                  { id: "studio", label: "Studio" },
+                  { id: "approvals", label: "Approvals" },
+                  { id: "executors", label: "Workers" },
+                  { id: "audit", label: "Activity" },
+                ] as const
+              ).map((t) => (
                 <button
-                  key={t}
+                  key={t.id}
                   type="button"
-                  onClick={() => setTab(t)}
+                  onClick={() => setTab(t.id)}
                   className={`px-3 py-1.5 rounded-full text-[11px] font-medium cursor-pointer ${
-                    tab === t ? "bg-white text-black" : "liquid-glass text-white/75"
+                    tab === t.id ? "bg-white text-black" : "liquid-glass text-white/75"
                   }`}
                 >
-                  {t}
+                  {t.label}
                 </button>
               ))}
             </div>
@@ -330,7 +338,7 @@ export default function InteractiveDemoPage() {
                     locked &amp; preserved
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full border border-white/20 bg-white/[0.05] text-white/85">
-                    Workflow PDA: Re1ay...8k2M · v2 · Finalized
+                    Verifiable Record · Version 2 · Confirmed
                   </span>
                 </div>
                 <div className="w-full h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
@@ -418,7 +426,7 @@ export default function InteractiveDemoPage() {
                               )}
                             </div>
                             <div className="text-[10px] font-mono text-white/35 truncate">
-                              {s.attestationPda}
+                              Check #{s.attempt} · Verified Log
                             </div>
                           </div>
                         </button>
@@ -459,8 +467,8 @@ export default function InteractiveDemoPage() {
                     <Activity size={15} /> Verifiable Execution History
                   </div>
                   <p className="text-xs text-white/65 leading-relaxed">
-                    Each attempt records a domain-separated SHA-256 commitment (`RELAY:RESULT:V1` +
-                    `RELAY:EVIDENCE:V1`) with zero PII on-chain.
+                    Each attempt records a tamper-evident fingerprint of its output and quality
+                    checks without exposing sensitive customer data.
                   </p>
                 </div>
               </div>
@@ -490,8 +498,8 @@ export default function InteractiveDemoPage() {
                       Diagnostic · LEASE_EXPIRED
                     </div>
                     <p className="text-xs text-red-100/90 leading-relaxed">
-                      Primary AI Agent stopped sending heartbeats mid-step. Lease revoked and
-                      fencing token rotated cleanly to prevent late zombie writes.
+                      Primary AI Agent stopped responding mid-step. Its time-limited task lock was
+                      revoked cleanly so stale late replies are automatically rejected.
                     </p>
                   </div>
 
@@ -512,7 +520,7 @@ export default function InteractiveDemoPage() {
                       </p>
                       <ul className="space-y-1 text-xs text-white/60">
                         <li>• 3 completed upstream steps remain preserved (Attempt #1).</li>
-                        <li>• Attempt #2 records a fresh immutable attestation.</li>
+                        <li>• Attempt #2 records a fresh permanent verification entry.</li>
                       </ul>
 
                       <button
@@ -547,7 +555,7 @@ export default function InteractiveDemoPage() {
             <section className="xl:col-span-7 xl:border-r border-white/[0.08] px-6 sm:px-10 py-8 space-y-6">
               <div className="space-y-1">
                 <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/45">
-                  Custom Liquid-Glass Controls · Zero Native Range Chrome
+                  Reliability Controls · Step Safeguards
                 </div>
                 <h2
                   className="text-lg font-medium text-white"
@@ -594,7 +602,7 @@ export default function InteractiveDemoPage() {
                   max={25}
                   step={1}
                   unit="tasks"
-                  helperText="Atomic SKIP LOCKED claim ceiling"
+                  helperText="Parallel task capacity ceiling"
                   onChange={setMaxConcurrency}
                 />
               </div>
@@ -788,22 +796,22 @@ export default function InteractiveDemoPage() {
             {[
               {
                 action: "workflow.activated",
-                detail: "Human plan approval verified · WorkflowAccount PDA v2 -> Active",
+                detail: "Human plan approval verified · Workflow version 2 launched",
                 time: "Just now",
               },
               {
                 action: "task.completed",
-                detail: "Steps 1–3 passed independent schema & rule gates · RELAY:EVIDENCE:V1 recorded",
+                detail: "Steps 1–3 passed independent schema & business rule checks",
                 time: "1m ago",
               },
               {
                 action: "task.failed",
-                detail: "Step 4 Primary AI Agent stalled · Lease expired · Attempt #1 Failure recorded",
+                detail: "Step 4 Primary AI Agent stalled · Task lock expired cleanly",
                 time: "42s ago",
               },
               {
                 action: "task.recovered",
-                detail: "Reassigned to Backup Reasoning Agent · Attempt #2 Success verified · Steps 1–3 untouched",
+                detail: "Reassigned to Backup Reasoning Agent · Attempt #2 verified · Steps 1–3 untouched",
                 time: "15s ago",
               },
             ].map((row) => (

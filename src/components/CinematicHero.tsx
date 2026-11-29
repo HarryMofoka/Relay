@@ -130,6 +130,14 @@ export function CinematicHero() {
 
         <div className="flex items-center gap-3">
           <Link
+            href="/demo"
+            className="hidden sm:inline-block text-[11px] font-medium tracking-[0.12em] text-white/75 hover:text-white px-2.5 py-2 transition-colors duration-200"
+            style={{ fontFamily: "'Inter', sans-serif" }}
+          >
+            LIVE DEMO
+          </Link>
+
+          <Link
             href="/login"
             className="hidden sm:inline-block text-[11px] font-medium tracking-[0.12em] text-white/75 hover:text-white px-2.5 py-2 transition-colors duration-200"
             style={{ fontFamily: "'Inter', sans-serif" }}
