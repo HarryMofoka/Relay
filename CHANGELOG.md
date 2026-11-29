@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Full-Screen `/workflows/[id]` Execution Console & Recovery Inspector (`2026-11-29`)
+- Implemented edge-to-edge full-screen `/workflows/[id]` (`src/app/(app)/workflows/[id]/page.tsx`) featuring desktop Flow Graph stage columns and mobile-first Stage List toggle, live downstream impact highlighting (`computeDownstreamImpact` preserving completed upstream work per `INV-005`), 4-tab Task Inspector drawer (Overview, Outputs, Quality Checks, Attempts & Recovery), live Resilience Drill failure simulator, and operator recovery controls with mandatory one-time action confirmation (`INV-009`).
+
 ### Added — Full-Screen `/workflows/new` Dual-Mode Builder & Approval Gate (`2026-11-29`)
 - Implemented edge-to-edge full-screen `/workflows/new` (`src/app/(app)/workflows/new/page.tsx`) with AI Planner & Manual Builder mode switch, clarifying questions flow, interactive step & dependency editor, live client-side pre-flight cycle/safety validation, execution stage preview, honest local device draft saving (`IndexedDB`), and explicit human review + launch gate (`DEC-002`).
 
