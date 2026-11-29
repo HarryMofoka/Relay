@@ -13,12 +13,12 @@
 | :--- | :--- | :--- |
 | **Product & Architecture Documentation Foundation** | 32 structured Markdown documents established across `docs/`, `.ai/`, and repository root | `IMPLEMENTED` (Docs Only) |
 | **Version Control (`.git`)** | Initialized locally on branch `main` (remote not yet configured) | `CONFIRMED` |
-| **Backend Control Plane & Workflow Engine** | No source files exist | `NOT IMPLEMENTED` |
+| **Backend Control Plane & Workflow Engine** | TypeScript engine core (`src/lib/engine/*`, `src/lib/ai/planner.ts`, `src/lib/security/ssrf.ts`) `IMPLEMENTED` & `TESTED` (`14` Vitest tests passing); Rust (`Axum` + `Tokio` + `sqlx`) modular monolith crate (`backend/`) `IMPLEMENTED` (`UNTESTED` locally — `rustc`/`cargo` not installed on this Windows machine) | `IMPLEMENTED` & `TESTED` (TS Core) / `UNTESTED` (Rust Crate Locally) |
 | **Database Schema & Migrations** | 23 PostgreSQL 17 tables, partial unique active-lease index, `DEC-002` AI approval DB constraint, immutable `audit_logs` trigger, performance-optimized RLS policies, `SKIP LOCKED` task claim RPC, and 7 system capabilities applied to live Supabase project `RELAY` (`rdzowsdeznimkcyxtnmx`, `eu-west-1`) & versioned in `supabase/migrations/` | `IMPLEMENTED` & `TESTED` (Live Migrations + Advisors) |
 | **Web Application & PWA Client** | Next.js 16.4.6 + Tailwind CSS v4 + GSAP public landing site (`/`) + full-screen Sign Up & 3-step onboarding flow (`/signup`) + reversed full-screen Sign In page (`/login`) in Cinematic Obsidian & Liquid-Glass Monochrome (`CinematicHero`, `FluidWorkflowDiagram`, `LiveRecoveryDiagram`, `SafetyFlowDiagrams`, `MinimalFaqAndCta`, monochrome `MasterFooter`, `AuthBackdrop`, `SignupFlow`, `LoginFlow`), `manifest.webmanifest`, and `icon.svg` — verified via `typecheck`, `lint`, and `build` (`exit 0`); backend auth/API integration & Service Worker not yet built | `IMPLEMENTED` (Landing, Diagrams & Auth UI Flows) / `NOT IMPLEMENTED` (Backend Auth, Authenticated App & SW) |
 | **AI Planner & Agent Orchestrator** | Specifications completed; zero LLM adapters or agent runtimes exist | `NOT IMPLEMENTED` |
 | **Solana Custom Rust Program** | Conceptual spec completed; zero Rust crates, Program IDs, or Devnet/Mainnet deployments exist | `NOT IMPLEMENTED` |
-| **CI/CD & Infrastructure-as-Code** | Pipeline and environment topology specified; zero workflows or IaC files exist | `NOT IMPLEMENTED` |
+| **CI/CD & Infrastructure-as-Code** | GitHub Actions workflow `.github/workflows/ci.yml` (Node 22 test/typecheck/lint/build + Rust `cargo test`/`clippy`) and `backend/Dockerfile` added | `IMPLEMENTED` (CI + Containerfile) |
 | **Automated / Manual Test Execution** | 83 cataloged test cases in `TEST_CASES.md`; Vitest runner installed (`5` automated unit/security tests passing for redacted logging & AES-256-GCM envelope encryption) | `TESTED` (Phase 0 Security Primitives) / `NOT RUN` (Remaining Phase 1–4 Catalog) |
 
 ---
