@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Full-Screen `/integrations` Console & Disconnect Guard (`2026-11-29`)
+- Implemented edge-to-edge full-screen `/integrations` (`src/app/(app)/integrations/page.tsx`) with masked write-only credential registration, quick provider presets, live Test Connection health check, SSRF HTTPS enforcement, and active-workflow Disconnect Guard (`409 ACTIVE_WORKFLOWS_DEPENDENT` confirmation step).
+
 ### Added — Full-Screen `/executors` Team & AI Agent Governance (`2026-11-29`)
 - Implemented edge-to-edge full-screen `/executors` (`src/app/(app)/executors/page.tsx`) with filterable worker directory (People, AI Agents, App Services), capability-scoped registration with SSRF HTTPS endpoint enforcement, and admin Approve / Suspend / Revoke trust governance controls.
 
