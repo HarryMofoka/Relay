@@ -18,7 +18,15 @@ use crate::AppState;
 
 pub fn build_router(state: Arc<AppState>) -> Router {
     let allowed_origin = std::env::var("RELAY_WEB_ORIGIN")
-        .unwrap_or_else(|_| "http://localhost:3000".to_string());
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .or_else(|| {
+            std::env::var("VERCEL_URL")
+                .ok()
+                .filter(|v| !v.trim().is_empty())
+                .map(|host| format!("https://{host}"))
+        })
+        .unwrap_or_else(|| "http://localhost:3000".to_string());
     let cors = CorsLayer::new()
         .allow_origin(
             allowed_origin

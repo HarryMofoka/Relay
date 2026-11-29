@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Vercel Multi-Service Deployment Configuration (`2026-11-29`)
+- Added root `vercel.json` configuring Vercel Services with public Next.js `app` (`/(.*)`) and internal containerized Rust Axum `backend` (`backend/Dockerfile`), connected privately via a caller-side service binding (`BACKEND_URL`).
+- Added runtime-only internal binding client (`src/lib/backend/client.ts` + `src/lib/backend/__tests__/client.test.ts`), runtime health probe (`GET /api/v1/health`), and `VERCEL_URL` CORS origin fallback in `backend/src/routes/mod.rs`.
+
 ### Added — Submission Media Assets: 14 HD UI Screenshots & Narrated Product Demo Video (`2026-11-29`)
 - Captured 14 crisp HD UI screenshots in `screenshots/` (`01-landing-hero.png` through `13-offline-pwa-fallback.png` at `1920x1080`, plus `14-mobile-pwa-demo.png` at `390x844` mobile PWA viewport) covering the landing hero, fluid diagrams, live recovery reroute, safety architecture, split auth flows, live execution failure + AI Recovery Advisor, recovered completion, Workflow Studio with custom Liquid-Glass `RangeSlider`s, Human Approvals, Team & AI Agent Governance, Read-Only Activity & Verifiable Proofs, and Honest Offline PWA fallback.
 - Produced and visually verified the narrated 1080p pitch & walkthrough video at project root [`relay-demo.mp4`](./relay-demo.mp4) (`00:02:43.90` / `163.90s`, `1920x1080` 30fps H.264 `yuv420p` + `44.1kHz` stereo AAC broadcast-normalized narration & subtle ambient bed, `28.63 MB`).
