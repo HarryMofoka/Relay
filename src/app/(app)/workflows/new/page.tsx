@@ -27,6 +27,7 @@ import {
 import { useWorkspace } from "@/components/app/AppShell";
 import { usePwa } from "@/components/PwaRegistrar";
 import { RangeSlider } from "@/components/ui/RangeSlider";
+import { extractApiError } from "@/lib/api/client-error";
 import {
   deleteLocalWorkflowDraft,
   listLocalWorkflowDrafts,
@@ -318,7 +319,7 @@ function WorkflowBuilderInner() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.message || "Could not draft workflow plan.");
+        setErrorMsg(extractApiError(data, "Could not draft workflow plan.").message);
         return;
       }
 
@@ -479,6 +480,7 @@ function WorkflowBuilderInner() {
             sideEffectClass: t.sideEffectClass,
             maxAttempts: t.maxAttempts ?? (t.sideEffectClass === "NON_IDEMPOTENT_EXTERNAL" ? 1 : 3),
             leaseDurationSec: t.leaseDurationSec ?? 60,
+            verificationRequirements: t.verificationRequirements,
           })),
           dependencies,
         }),
@@ -486,7 +488,7 @@ function WorkflowBuilderInner() {
 
       const created = await createRes.json();
       if (!createRes.ok) {
-        setErrorMsg(created.message || "Could not save workflow.");
+        setErrorMsg(extractApiError(created, "Could not save workflow.").message);
         return;
       }
 
@@ -511,8 +513,10 @@ function WorkflowBuilderInner() {
         );
         const actData = await actRes.json();
         if (!actRes.ok) {
-          setErrorMsg(actData.message || "Draft saved, but launch was blocked.");
-          router.push(`/workflows/${workflowId}`);
+          // Keep the error visible on this page instead of immediately redirecting away
+          setErrorMsg(
+            `${extractApiError(actData, "Draft saved, but launch was blocked.").message} Your draft is saved — fix any issue and launch from your dashboard.`
+          );
           return;
         }
         await refreshBadges();
@@ -963,7 +967,7 @@ function WorkflowBuilderInner() {
                         label="Step Lease Timeout"
                         value={task.leaseDurationSec ?? 60}
                         min={15}
-                        max={600}
+                        max={3600}
                         step={15}
                         unit="sec"
                         helperText="Stall detection window"

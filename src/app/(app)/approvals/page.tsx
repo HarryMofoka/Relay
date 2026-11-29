@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "@/components/app/AppShell";
 import { usePwa } from "@/components/PwaRegistrar";
+import { extractApiError } from "@/lib/api/client-error";
 
 interface ApprovalItem {
   approval_id: string;
@@ -125,7 +126,7 @@ export default function ApprovalsPage() {
         });
         setErrorMsg("");
       } else {
-        setErrorMsg(data.message || "Could not load approvals.");
+        setErrorMsg(extractApiError(data, "Could not load approvals.").message);
       }
     } catch {
       setErrorMsg("Network interrupted while loading approvals.");
@@ -184,7 +185,7 @@ export default function ApprovalsPage() {
       );
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.message || "Could not submit decision.");
+        setErrorMsg(extractApiError(data, "Could not submit decision.").message);
       } else {
         setRationale("");
         setSuccessMsg(

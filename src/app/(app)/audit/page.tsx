@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "@/components/app/AppShell";
 import { usePwa } from "@/components/PwaRegistrar";
+import { extractApiError } from "@/lib/api/client-error";
 
 interface AuditEntry {
   audit_id: string;
@@ -38,10 +39,16 @@ const CATEGORY_FILTERS = [
 
 function humanizeAction(action: string): string {
   switch (action) {
+    case "workspace.created":
+      return "Isolated workspace created";
     case "workflow.created":
       return "Workflow draft created";
+    case "workflow.definition_updated":
+      return "Workflow draft steps updated";
     case "workflow.activated":
       return "Workflow approved & launched";
+    case "workflow.resilience_drill":
+      return "Resilience failure drill triggered";
     case "workflow.pause":
       return "Workflow paused";
     case "workflow.resume":
@@ -67,6 +74,9 @@ function humanizeAction(action: string): string {
     case "integration.disconnected":
       return "External app disconnected";
     default:
+      if (action.startsWith("solana.")) {
+        return `Verifiable record confirmed (${action.slice(7).replace(/_/g, " ")})`;
+      }
       return action.replace(/[._]/g, " ");
   }
 }
@@ -104,7 +114,7 @@ export default function AuditLogPage() {
         );
         setErrorMsg("");
       } else {
-        setErrorMsg(data.message || "Could not load activity history.");
+        setErrorMsg(extractApiError(data, "Could not load activity history.").message);
       }
     } catch {
       setErrorMsg("Network interrupted while loading activity log.");

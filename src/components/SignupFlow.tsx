@@ -89,7 +89,6 @@ export function SignupFlow() {
   );
   const [teamChoice, setTeamChoice] = useState<(typeof TEAM_SIZES)[number]>(TEAM_SIZES[1]);
   const [selectedFlowId, setSelectedFlowId] = useState<string>("onboarding");
-  const [requireHumanApproval, setRequireHumanApproval] = useState(true);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [needsEmailConfirm, setNeedsEmailConfirm] = useState(false);
@@ -147,7 +146,12 @@ export function SignupFlow() {
       });
 
       if (error) {
-        setErrorMsg(error.message);
+        // Sanitized message prevents account enumeration while guiding password fixes
+        setErrorMsg(
+          error.message.toLowerCase().includes("password")
+            ? "Choose a stronger password (at least 8 characters)."
+            : "Could not create your account right now. If you already registered, try signing in."
+        );
         return;
       }
 
@@ -218,7 +222,7 @@ export function SignupFlow() {
       }
 
       if (createStarter) {
-        await fetch(`/api/v1/workspaces/${wsData.workspace_id}/workflows`, {
+        const starterRes = await fetch(`/api/v1/workspaces/${wsData.workspace_id}/workflows`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -228,6 +232,9 @@ export function SignupFlow() {
             sandbox: true,
           }),
         });
+        if (!starterRes.ok) {
+          setErrorMsg("Workspace created, but starter workflow could not be saved. Redirecting to dashboard...");
+        }
       }
 
       router.push("/dashboard");
@@ -576,31 +583,18 @@ export function SignupFlow() {
                     })}
                   </div>
 
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={requireHumanApproval}
-                    onClick={() => setRequireHumanApproval((v) => !v)}
-                    className="w-full mt-4 rounded-2xl bg-white/[0.03] border border-white/[0.1] px-4 py-3 flex items-center justify-between gap-3 text-left cursor-pointer hover:border-white/20 transition-colors"
-                  >
+                  {/* DEC-002 Non-Negotiable Protocol Guarantee (cannot be turned off) */}
+                  <div className="w-full mt-4 rounded-2xl bg-emerald-400/[0.06] border border-emerald-400/25 px-4 py-3 flex items-center justify-between gap-3 text-left">
                     <div className="flex items-center gap-2.5">
                       <ShieldCheck size={15} className="text-emerald-300 shrink-0" />
-                      <span className="text-xs text-white/80">
-                        Require human approval before AI workflows run
+                      <span className="text-xs text-white/85">
+                        Human plan approval is always enforced before AI workflows run
                       </span>
                     </div>
-                    <span
-                      className={`w-9 h-5 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
-                        requireHumanApproval ? "bg-white justify-end" : "bg-white/20 justify-start"
-                      }`}
-                    >
-                      <span
-                        className={`w-4 h-4 rounded-full ${
-                          requireHumanApproval ? "bg-black" : "bg-white/80"
-                        }`}
-                      />
+                    <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-emerald-200 shrink-0">
+                      Always On
                     </span>
-                  </button>
+                  </div>
 
                   {errorMsg && (
                     <p className="text-xs text-rose-300 mt-3" role="alert">
@@ -710,7 +704,7 @@ export function SignupFlow() {
               <div className="flex items-center justify-between text-[11px] font-mono text-white/55 mb-4">
                 <span>PREVIEW · {activeFlow.title.toUpperCase()}</span>
                 <span className="text-emerald-300/90">
-                  {requireHumanApproval ? "APPROVAL ON" : "DRAFT READY"}
+                  APPROVAL ON
                 </span>
               </div>
 

@@ -19,6 +19,7 @@ import {
 import { useWorkspace } from "@/components/app/AppShell";
 import { usePwa } from "@/components/PwaRegistrar";
 import { RangeSlider } from "@/components/ui/RangeSlider";
+import { extractApiError } from "@/lib/api/client-error";
 
 interface ExecutorItem {
   executor_id: string;
@@ -129,7 +130,7 @@ export default function ExecutorsPage() {
         setItems((data.items ?? []) as ExecutorItem[]);
         setErrorMsg("");
       } else {
-        setErrorMsg(data.message || "Failed loading team and agents.");
+        setErrorMsg(extractApiError(data, "Failed loading team and agents.").message);
       }
     } catch {
       setErrorMsg("Network interrupted while loading workers.");
@@ -178,7 +179,7 @@ export default function ExecutorsPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.message || "Could not register worker.");
+        setErrorMsg(extractApiError(data, "Could not register worker.").message);
       } else {
         setName("");
         setEndpointUrl("");
@@ -210,7 +211,7 @@ export default function ExecutorsPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.message || "Could not update status.");
+        setErrorMsg(extractApiError(data, "Could not update status.").message);
       } else {
         setSuccessMsg(`Updated "${data.item?.name ?? "worker"}" status.`);
         await loadExecutors();

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "@/components/app/AppShell";
 import { usePwa } from "@/components/PwaRegistrar";
+import { extractApiError } from "@/lib/api/client-error";
 
 interface NotificationRow {
   notification_id: string;
@@ -74,7 +75,7 @@ export default function NotificationsPage() {
         setItems((data.items ?? []) as NotificationRow[]);
         setErrorMsg("");
       } else {
-        setErrorMsg(data.message || "Could not load alerts.");
+        setErrorMsg(extractApiError(data, "Could not load alerts.").message);
       }
     } catch {
       setErrorMsg("Network interrupted while loading alerts.");
@@ -100,6 +101,7 @@ export default function NotificationsPage() {
 
   const markRead = async (notificationId: string) => {
     if (!isOnline) return;
+    const snapshot = items;
     setItems((prev) =>
       prev.map((n) =>
         n.notification_id === notificationId
@@ -108,14 +110,21 @@ export default function NotificationsPage() {
       )
     );
     try {
-      await fetch("/api/v1/notifications", {
+      const res = await fetch("/api/v1/notifications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ notificationId }),
       });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setItems(snapshot);
+        setErrorMsg(extractApiError(data, "Could not update alert status.").message);
+        return;
+      }
       await refreshBadges();
     } catch {
-      // Non-fatal
+      setItems(snapshot);
+      setErrorMsg("Network interrupted while marking alert read.");
     }
   };
 
@@ -132,6 +141,9 @@ export default function NotificationsPage() {
         const now = new Date().toISOString();
         setItems((prev) => prev.map((n) => ({ ...n, read_at: n.read_at ?? now })));
         await refreshBadges();
+      } else {
+        const data = await res.json().catch(() => null);
+        setErrorMsg(extractApiError(data, "Could not mark all alerts read.").message);
       }
     } catch {
       setErrorMsg("Could not mark all alerts read.");

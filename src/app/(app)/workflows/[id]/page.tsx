@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "@/components/app/AppShell";
 import { usePwa } from "@/components/PwaRegistrar";
+import { extractApiError } from "@/lib/api/client-error";
 import { computeDownstreamImpact } from "@/lib/engine/state-machine";
 import type { TaskStatus } from "@/lib/engine/types";
 
@@ -104,7 +105,7 @@ interface EventRecord {
   event_type: string;
   actor_type: string;
   payload: Record<string, unknown> | null;
-  created_at: string;
+  occurred_at: string;
 }
 
 interface RecoveryRecord {
@@ -353,7 +354,7 @@ export default function WorkflowDetailPage() {
       );
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.message || "Could not load workflow.");
+        setErrorMsg(extractApiError(data, "Could not load workflow.").message);
         setLoading(false);
         return;
       }
@@ -382,7 +383,7 @@ export default function WorkflowDetailPage() {
     return () => clearTimeout(t);
   }, [loadWorkflow, isOnline]);
 
-  // Live SSE Event Stream Subscription (auto-refreshes workflow console on new events)
+  // Live SSE Event Stream Subscription (debounced auto-refresh prevents rapid event storms)
   useEffect(() => {
     if (!activeWorkspace || !workflowId || !isOnline || typeof EventSource === "undefined") {
       return;
@@ -390,17 +391,22 @@ export default function WorkflowDetailPage() {
     const es = new EventSource(
       `/api/v1/workspaces/${activeWorkspace.workspace_id}/workflows/${workflowId}/events/stream`
     );
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
     es.addEventListener("connected", () => {
       setLiveStreamConnected(true);
     });
     es.addEventListener("workflow_event", () => {
-      void loadWorkflow();
-      void refreshBadges();
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        void loadWorkflow();
+        void refreshBadges();
+      }, 400);
     });
     es.onerror = () => {
       setLiveStreamConnected(false);
     };
     return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
       es.close();
       setLiveStreamConnected(false);
     };
@@ -450,7 +456,7 @@ export default function WorkflowDetailPage() {
       );
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.message || "Could not analyze step failure.");
+        setErrorMsg(extractApiError(data, "Could not analyze step failure.").message);
       } else {
         setDiagnosis(data.diagnosis as FailureDiagnosisView);
       }
@@ -505,11 +511,13 @@ export default function WorkflowDetailPage() {
       );
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.message || "Could not launch workflow.");
+        setErrorMsg(extractApiError(data, "Could not launch workflow.").message);
       } else {
         setActionMsg(
           data.paused_at_approval
             ? "Workflow launched — paused cleanly at the human review checkpoint."
+            : data.status === "RECOVERING" || data.status === "FAILED"
+            ? `Workflow launched and halted in ${data.status} state. Inspect the halted step below.`
             : "Workflow launched and all automated steps completed cleanly."
         );
         await Promise.all([loadWorkflow(), refreshBadges()]);
@@ -540,7 +548,7 @@ export default function WorkflowDetailPage() {
       );
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.message || "Could not run control action.");
+        setErrorMsg(extractApiError(data, "Could not run control action.").message);
       } else {
         setConfirmCancel(false);
         if (action === "inject_failure") {
@@ -587,12 +595,18 @@ export default function WorkflowDetailPage() {
       );
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.message || "Recovery action blocked.");
+        setErrorMsg(extractApiError(data, "Recovery action blocked.").message);
       } else {
         setRecoveryReason("");
         setAckSideEffect(false);
         setHighlightImpact(false);
-        setActionMsg("Step recovered cleanly without re-running completed upstream work.");
+        setActionMsg(
+          data.outcome === "ABORTED"
+            ? "Step aborted and remaining workflow halted. Previously completed steps stay preserved."
+            : data.outcome === "FAILED"
+            ? "Retry ran but the step failed again — inspect updated diagnostics below."
+            : "Step recovered cleanly without re-running completed upstream work."
+        );
         await Promise.all([loadWorkflow(), refreshBadges()]);
       }
     } catch {
@@ -1281,9 +1295,9 @@ export default function WorkflowDetailPage() {
             </button>
             <button
               type="button"
-              disabled={busyAction !== null}
+              disabled={!isOnline || busyAction !== null}
               onClick={() => void handleWorkflowControl("cancel")}
-              className="bg-red-500 text-white rounded-full px-4 py-2 text-xs font-medium cursor-pointer"
+              className="bg-red-500 text-white rounded-full px-4 py-2 text-xs font-medium disabled:opacity-40 cursor-pointer"
             >
               Confirm Cancel
             </button>
@@ -1505,7 +1519,7 @@ export default function WorkflowDetailPage() {
                   >
                     <div className="text-white/85">{formatEventType(ev.event_type)}</div>
                     <div className="text-[11px] font-mono text-white/40">
-                      {new Date(ev.created_at).toLocaleString()}
+                      {ev.occurred_at ? new Date(ev.occurred_at).toLocaleString() : "—"}
                     </div>
                   </div>
                 ))}

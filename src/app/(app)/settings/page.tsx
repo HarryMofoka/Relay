@@ -32,6 +32,7 @@ import {
   detectInjectedSolanaProvider,
   uint8ToBase64,
 } from "@/lib/solana/browser-wallet";
+import { extractApiError } from "@/lib/api/client-error";
 
 interface LinkedSigningKey {
   wallet_id: string;
@@ -105,19 +106,28 @@ export default function SettingsPage() {
     setLinkingKey(true);
     try {
       const conn = await detected.provider.connect();
-      const pubkey = conn.publicKey.toBase58();
+      // Compatible with Phantom (returns { publicKey }) AND Solflare (returns boolean, populates provider.publicKey)
+      const resolvedKey =
+        (conn && typeof conn === "object" && "publicKey" in conn ? conn.publicKey : null) ??
+        detected.provider.publicKey;
+      if (!resolvedKey) {
+        setErrorMsg("Signing extension connected without returning a public key.");
+        return;
+      }
+      const pubkey = resolvedKey.toBase58();
       const chRes = await fetch("/api/v1/auth/wallet", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "challenge", solanaPubkey: pubkey }),
+        body: JSON.stringify({ action: "challenge", solanaPubkey: pubkey, cluster: "devnet" }),
       });
       const chData = (await chRes.json()) as {
         nonce?: string;
         message?: string;
-        message_error?: string;
       };
       if (!chRes.ok || !chData.nonce || !chData.message) {
-        setErrorMsg("Could not initiate ownership verification challenge.");
+        setErrorMsg(
+          extractApiError(chData, "Could not initiate ownership verification challenge.").message
+        );
         return;
       }
 
@@ -139,8 +149,11 @@ export default function SettingsPage() {
           cluster: "devnet",
         }),
       });
+      const verData = await verRes.json();
       if (!verRes.ok) {
-        setErrorMsg("Ownership signature could not be verified.");
+        setErrorMsg(
+          extractApiError(verData, "Ownership signature could not be verified.").message
+        );
         return;
       }
 
@@ -155,11 +168,22 @@ export default function SettingsPage() {
 
   const handleRemoveSigningKey = async (walletId: string) => {
     if (!isOnline) return;
-    await fetch(`/api/v1/auth/wallet?walletId=${encodeURIComponent(walletId)}`, {
-      method: "DELETE",
-    });
-    setNotice("Disconnected signing key from your profile.");
-    await refreshLocalCounts();
+    setErrorMsg("");
+    setNotice("");
+    try {
+      const res = await fetch(`/api/v1/auth/wallet?walletId=${encodeURIComponent(walletId)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(extractApiError(data, "Could not disconnect signing key.").message);
+        return;
+      }
+      setNotice("Disconnected signing key from your profile.");
+      await refreshLocalCounts();
+    } catch {
+      setErrorMsg("Network interrupted while disconnecting signing key.");
+    }
   };
 
   useEffect(() => {
@@ -180,11 +204,16 @@ export default function SettingsPage() {
   };
 
   const handleSignOut = async () => {
-    await clearAllRelayLocalData();
-    const supabase = getSupabaseBrowserClient();
-    await supabase.auth.signOut();
-    router.push("/login");
-    router.refresh();
+    try {
+      await clearAllRelayLocalData();
+      const supabase = getSupabaseBrowserClient();
+      await supabase.auth.signOut();
+    } catch {
+      // Proceed to login even if offline during local sign-out
+    } finally {
+      router.push("/login");
+      router.refresh();
+    }
   };
 
   const handleCreateWorkspace = async (e: React.FormEvent) => {
@@ -205,7 +234,7 @@ export default function SettingsPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.message || "Could not create workspace.");
+        setErrorMsg(extractApiError(data, "Could not create workspace.").message);
       } else {
         setNewWorkspaceName("");
         setNotice("New isolated workspace created. Refreshing workspace list...");

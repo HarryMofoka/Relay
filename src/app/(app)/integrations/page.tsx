@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "@/components/app/AppShell";
 import { usePwa } from "@/components/PwaRegistrar";
+import { extractApiError } from "@/lib/api/client-error";
 
 interface IntegrationItem {
   integration_id: string;
@@ -96,7 +97,7 @@ export default function IntegrationsPage() {
         setItems((data.items ?? []) as IntegrationItem[]);
         setErrorMsg("");
       } else {
-        setErrorMsg(data.message || "Could not load connected integrations.");
+        setErrorMsg(extractApiError(data, "Could not load connected integrations.").message);
       }
     } catch {
       setErrorMsg("Network interrupted while loading integrations.");
@@ -133,7 +134,7 @@ export default function IntegrationsPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.message || "Could not connect integration.");
+        setErrorMsg(extractApiError(data, "Could not connect integration.").message);
       } else {
         setSecretValue("");
         setSuccessMsg(
@@ -161,10 +162,16 @@ export default function IntegrationsPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.message || "Connection health check failed.");
+        setErrorMsg(extractApiError(data, "Connection health check failed.").message);
       } else {
-        setLatencyById((prev) => ({ ...prev, [integrationId]: data.latency_ms ?? 42 }));
-        setSuccessMsg(`Connection healthy (${data.latency_ms ?? 42}ms response).`);
+        setLatencyById((prev) => ({ ...prev, [integrationId]: data.latency_ms ?? 1 }));
+        if (data.reachable === false) {
+          setErrorMsg(
+            `Endpoint check failed (${data.latency_ms ?? 0}ms). Integration marked Degraded — retry or disconnect below.`
+          );
+        } else {
+          setSuccessMsg(`Connection healthy (${data.latency_ms ?? 1}ms response).`);
+        }
         await loadIntegrations();
       }
     } catch {
@@ -186,15 +193,16 @@ export default function IntegrationsPage() {
         body: JSON.stringify({ integrationId, action: "disconnect", forceConfirm }),
       });
       const data = await res.json();
-      if (res.status === 409 && data.code === "ACTIVE_WORKFLOWS_DEPENDENT") {
+      const apiErr = extractApiError(data, "Could not disconnect integration.");
+      if (res.status === 409 && apiErr.code === "ACTIVE_WORKFLOWS_DEPENDENT") {
         setDisconnectWarning({
           integrationId,
           message:
-            data.message ||
+            apiErr.message ||
             "Active workflows are currently running in this workspace. Confirm disconnect to proceed.",
         });
       } else if (!res.ok) {
-        setErrorMsg(data.message || "Could not disconnect integration.");
+        setErrorMsg(apiErr.message);
       } else {
         setDisconnectWarning(null);
         setSuccessMsg("Integration disconnected and credential access revoked.");
@@ -280,6 +288,8 @@ export default function IntegrationsPage() {
             <div className="divide-y divide-white/[0.08]">
               {items.map((item) => {
                 const isActive = item.status === "ACTIVE";
+                const isDegraded = item.status === "DEGRADED";
+                const canOperate = isActive || isDegraded;
                 const warn =
                   disconnectWarning?.integrationId === item.integration_id
                     ? disconnectWarning
@@ -313,11 +323,19 @@ export default function IntegrationsPage() {
                         className={`inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full border ${
                           isActive
                             ? "border-emerald-400/35 bg-emerald-400/12 text-emerald-200"
+                            : isDegraded
+                            ? "border-amber-300/35 bg-amber-400/12 text-amber-200"
                             : "border-white/15 bg-white/[0.04] text-white/50"
                         }`}
                       >
-                        {isActive ? <CheckCircle2 size={12} /> : <Unplug size={12} />}
-                        {isActive ? "Connected" : "Disconnected"}
+                        {isActive ? (
+                          <CheckCircle2 size={12} />
+                        ) : isDegraded ? (
+                          <AlertTriangle size={12} />
+                        ) : (
+                          <Unplug size={12} />
+                        )}
+                        {isActive ? "Connected" : isDegraded ? "Degraded" : "Disconnected"}
                       </span>
                     </div>
 
@@ -353,9 +371,9 @@ export default function IntegrationsPage() {
                           </button>
                           <button
                             type="button"
-                            disabled={busyId === item.integration_id}
+                            disabled={!isOnline || busyId === item.integration_id}
                             onClick={() => void handleDisconnect(item.integration_id, true)}
-                            className="bg-red-500 text-white rounded-full min-h-[36px] px-4 text-xs font-medium cursor-pointer"
+                            className="bg-red-500 text-white rounded-full min-h-[36px] px-4 text-xs font-medium disabled:opacity-40 cursor-pointer"
                           >
                             Confirm Disconnect Anyway
                           </button>
@@ -363,7 +381,7 @@ export default function IntegrationsPage() {
                       </div>
                     )}
 
-                    {isAdmin && isActive && !warn && (
+                    {isAdmin && canOperate && !warn && (
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         <button
                           type="button"

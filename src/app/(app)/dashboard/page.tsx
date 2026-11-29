@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "@/components/app/AppShell";
 import { usePwa } from "@/components/PwaRegistrar";
+import { extractApiError } from "@/lib/api/client-error";
 import {
   cacheWorkflowSummaries,
   listLocalWorkflowDrafts,
@@ -82,10 +83,11 @@ export default function DashboardPage() {
 
     try {
       const res = await fetch(`/api/v1/workspaces/${activeWorkspace.workspace_id}/workflows`);
+      const data = await res.json();
       if (res.ok) {
-        const data = (await res.json()) as { items?: WorkflowRow[] };
-        const items = data.items ?? [];
+        const items = (data.items ?? []) as WorkflowRow[];
         setWorkflows(items);
+        setErrorMsg("");
         setSyncedLabel(`Synced ${new Date().toLocaleTimeString()}`);
         await cacheWorkflowSummaries(
           activeWorkspace.workspace_id,
@@ -99,6 +101,8 @@ export default function DashboardPage() {
             active_step_title: i.active_step_title,
           }))
         );
+      } else {
+        setErrorMsg(extractApiError(data, "Could not load workflows right now.").message);
       }
     } catch {
       setErrorMsg("Could not refresh workflows right now.");
@@ -139,8 +143,8 @@ export default function DashboardPage() {
         return;
       }
 
-      // Immediately activate with explicit user approval so it advances to the Human Approval pause
-      await fetch(
+      // Activate guided sandbox with explicit human confirmation, surfacing any launch error cleanly
+      const actRes = await fetch(
         `/api/v1/workspaces/${activeWorkspace.workspace_id}/workflows/${created.workflow.workflow_id}/activate`,
         {
           method: "POST",
@@ -148,6 +152,12 @@ export default function DashboardPage() {
           body: JSON.stringify({ humanPlanApprovalAcknowledged: true }),
         }
       );
+      if (!actRes.ok) {
+        const actData = await actRes.json().catch(() => null);
+        setErrorMsg(
+          extractApiError(actData, "Guided example draft created, but activation failed.").message
+        );
+      }
 
       await refreshBadges();
       router.push(`/workflows/${created.workflow.workflow_id}`);

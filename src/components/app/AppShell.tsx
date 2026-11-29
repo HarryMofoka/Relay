@@ -68,7 +68,8 @@ export function AppShell({
   const router = useRouter();
   const { isOnline, updateAvailable, canInstall, applyUpdate, promptInstall } = usePwa();
 
-  const [workspaces] = useState<WorkspaceSummary[]>(initialWorkspaces);
+  // Keep workspace list synced whenever Server Layout refreshes (e.g. after creating a workspace)
+  const workspaces = initialWorkspaces;
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>(
     initialWorkspaces[0]?.workspace_id ?? ""
   );
@@ -117,11 +118,16 @@ export function AppShell({
   }, [refreshBadges]);
 
   const handleSignOut = async () => {
-    await clearAllRelayLocalData();
-    const supabase = getSupabaseBrowserClient();
-    await supabase.auth.signOut();
-    router.push("/login");
-    router.refresh();
+    try {
+      await clearAllRelayLocalData();
+      const supabase = getSupabaseBrowserClient();
+      await supabase.auth.signOut();
+    } catch {
+      // Proceed to login even if offline during local sign-out
+    } finally {
+      router.push("/login");
+      router.refresh();
+    }
   };
 
   return (
@@ -367,7 +373,11 @@ export function AppShell({
             },
           ].map((tab) => {
             const Icon = tab.icon;
-            const active = pathname === tab.href;
+            const active =
+              pathname === tab.href ||
+              (tab.href === "/dashboard" &&
+                pathname.startsWith("/workflows/") &&
+                pathname !== "/workflows/new");
             return (
               <Link
                 key={tab.href}
@@ -415,7 +425,47 @@ export function AppShell({
               </button>
             </div>
 
-            <div className="flex-1 py-6 space-y-2">
+            <div className="flex-1 py-6 space-y-3 overflow-y-auto">
+              {/* Mobile workspace switcher */}
+              {workspaces.length > 0 && (
+                <div className="pb-2">
+                  <label
+                    htmlFor="mobile-ws-select"
+                    className="block text-[10px] font-mono uppercase tracking-[0.14em] text-white/45 mb-1.5 px-1"
+                  >
+                    Active Workspace
+                  </label>
+                  <select
+                    id="mobile-ws-select"
+                    value={activeWorkspace?.workspace_id ?? ""}
+                    onChange={(e) => {
+                      setActiveWorkspaceId(e.target.value);
+                      setMobileMoreOpen(false);
+                    }}
+                    className="w-full bg-white/[0.05] border border-white/[0.12] rounded-2xl px-4 py-3 text-base text-white focus:outline-none focus:border-white/40 cursor-pointer"
+                  >
+                    {workspaces.map((ws) => (
+                      <option key={ws.workspace_id} value={ws.workspace_id} className="bg-black text-white">
+                        {ws.name} ({ws.role})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {canInstall && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMoreOpen(false);
+                    void promptInstall();
+                  }}
+                  className="w-full liquid-glass rounded-2xl px-4 py-3.5 text-sm font-medium text-white inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Download size={16} /> Install RELAY App
+                </button>
+              )}
+
               {[
                 { href: "/executors", label: "Team & AI Agents", icon: Cpu },
                 { href: "/integrations", label: "Connected Integrations", icon: Plug },
