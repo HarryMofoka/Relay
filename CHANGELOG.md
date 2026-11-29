@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Full-Screen `/dashboard` Operations Overview (`2026-11-29`)
+- Implemented edge-to-edge full-screen `/dashboard` (`src/app/(app)/dashboard/page.tsx`) with strict UX priority hierarchy: top Attention Banner (pending approvals & recovering flows), 1-click Guided Sandbox Example launcher, filterable workflows feed, workspace pulse metrics, automatic IndexedDB read-only summary caching for offline mode, and local device drafts section.
+
 ### Added — Phase 2B: Safe PWA Service Worker, IndexedDB Store, `/offline` & Full-Screen AppShell (`2026-11-29`)
 - Implemented `public/sw.js` (app-shell precache, strict `NetworkOnly` exclusion for `/api/*` and `/auth/*`, manual `SKIP_WAITING` update prompt, and `PURGE_USER_CACHE` logout hygiene) and updated `public/manifest.webmanifest` (`start_url: "/dashboard?source=pwa"`).
 - Implemented `src/lib/pwa/offline-store.ts` (workspace-scoped IndexedDB read-only summaries & local unconfirmed drafts with graceful `QuotaExceededError` handling and full logout purge), `src/components/PwaRegistrar.tsx`, and full-screen `/offline` page.
