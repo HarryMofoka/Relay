@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Full-Screen `/workflows/new` Dual-Mode Builder & Approval Gate (`2026-11-29`)
+- Implemented edge-to-edge full-screen `/workflows/new` (`src/app/(app)/workflows/new/page.tsx`) with AI Planner & Manual Builder mode switch, clarifying questions flow, interactive step & dependency editor, live client-side pre-flight cycle/safety validation, execution stage preview, honest local device draft saving (`IndexedDB`), and explicit human review + launch gate (`DEC-002`).
+
 ### Added — Full-Screen `/dashboard` Operations Overview (`2026-11-29`)
 - Implemented edge-to-edge full-screen `/dashboard` (`src/app/(app)/dashboard/page.tsx`) with strict UX priority hierarchy: top Attention Banner (pending approvals & recovering flows), 1-click Guided Sandbox Example launcher, filterable workflows feed, workspace pulse metrics, automatic IndexedDB read-only summary caching for offline mode, and local device drafts section.
 
