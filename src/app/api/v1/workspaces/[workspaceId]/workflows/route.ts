@@ -3,6 +3,22 @@ import { apiError, apiJson } from "@/lib/api/http";
 import { getAuthenticatedSession } from "@/lib/supabase/server";
 import { validateWorkflowDefinition } from "@/lib/engine/validator";
 import { generateWorkflowPlan } from "@/lib/ai/planner";
+import type { Json } from "@/lib/supabase/database.types";
+
+const VerificationRuleSchema = z.object({
+  field: z.string().trim().min(1).max(120),
+  operator: z.enum(["exists", "non_empty", "equals", "min", "max", "matches_regex"]),
+  value: z.union([z.string(), z.number(), z.boolean()]).optional(),
+});
+
+const VerificationRequirementsSchema = z
+  .object({
+    requiredFields: z.array(z.string().trim().min(1).max(120)).max(30).optional(),
+    rules: z.array(VerificationRuleSchema).max(30).optional(),
+    requireArtifactHash: z.boolean().optional(),
+    requireHumanApproval: z.boolean().optional(),
+  })
+  .optional();
 
 const TaskInputSchema = z.object({
   taskKey: z.string().trim().min(1).max(64),
@@ -13,6 +29,7 @@ const TaskInputSchema = z.object({
   sideEffectClass: z.enum(["NONE", "IDEMPOTENT_EXTERNAL", "NON_IDEMPOTENT_EXTERNAL"]),
   maxAttempts: z.number().int().min(1).max(10).optional(),
   leaseDurationSec: z.number().int().min(10).max(3600).optional(),
+  verificationRequirements: VerificationRequirementsSchema,
 });
 
 const DepInputSchema = z.object({
@@ -65,7 +82,9 @@ export async function GET(
     const completedCount = wfTasks.filter((t) => t.status === "COMPLETED").length;
     const activeTask =
       wfTasks.find((t) =>
-        ["RUNNING", "VERIFYING", "PERMANENT_FAILURE", "RETRYABLE_FAILURE", "READY"].includes(t.status)
+        ["RUNNING", "VERIFYING", "PERMANENT_FAILURE", "RETRYABLE_FAILURE", "READY"].includes(
+          t.status
+        )
       ) ?? null;
     return {
       ...wf,
@@ -94,12 +113,19 @@ export async function POST(
   const raw = await request.json().catch(() => null);
   const parsed = CreateWorkflowSchema.safeParse(raw);
   if (!parsed.success) {
-    return apiError(422, "VALIDATION_ERROR", "Provide a workflow name and clear objective (5+ chars).");
+    return apiError(
+      422,
+      "VALIDATION_ERROR",
+      "Provide a workflow name and clear objective (5+ chars)."
+    );
   }
 
   let tasks = parsed.data.tasks ?? [];
   let dependencies = parsed.data.dependencies ?? [];
+  let effectiveAuthoringMode = parsed.data.authoringMode;
 
+  // DEC-002: Whenever AI planner synthesizes tasks, force authoring_mode = "AI_ASSISTED"
+  // so human plan approval cannot be bypassed by omitting authoringMode.
   if (parsed.data.sandbox || tasks.length === 0) {
     const plan = await generateWorkflowPlan({
       objective: parsed.data.objective,
@@ -107,19 +133,34 @@ export async function POST(
     });
     tasks = plan.tasks;
     dependencies = plan.dependencies;
+    effectiveAuthoringMode = "AI_ASSISTED";
   }
+
+  // Load registered capabilities so invalid/hallucinated slugs are rejected before save
+  const { data: capRows } = await supabase
+    .from("capabilities")
+    .select("slug, status")
+    .or(`workspace_id.is.null,workspace_id.eq.${workspaceId}`);
+  const knownCapabilities =
+    capRows && capRows.length > 0
+      ? new Set(capRows.filter((c) => c.status === "ACTIVE").map((c) => c.slug))
+      : undefined;
 
   const validation = validateWorkflowDefinition({
     name: parsed.data.name,
     objective: parsed.data.objective,
     tasks,
     dependencies,
+    knownCapabilities,
   });
 
   if (!validation.valid) {
-    return apiError(422, validation.issues[0]?.code ?? "VALIDATION_FAILED", validation.issues[0]?.message ?? "Workflow validation failed.", {
-      details: { issues: validation.issues },
-    });
+    return apiError(
+      422,
+      validation.issues[0]?.code ?? "VALIDATION_FAILED",
+      validation.issues[0]?.message ?? "Workflow validation failed.",
+      { details: { issues: validation.issues } }
+    );
   }
 
   const { data: workflow, error: wfErr } = await supabase
@@ -129,7 +170,7 @@ export async function POST(
       owner_user_id: user.id,
       name: parsed.data.name,
       objective: parsed.data.objective,
-      authoring_mode: parsed.data.authoringMode,
+      authoring_mode: effectiveAuthoringMode,
       status: "DRAFT",
       manifest_sha256: validation.manifestSha256,
     })
@@ -154,12 +195,19 @@ export async function POST(
         side_effect_class: t.sideEffectClass,
         max_attempts: t.maxAttempts ?? (t.sideEffectClass === "NON_IDEMPOTENT_EXTERNAL" ? 1 : 3),
         lease_duration_sec: t.leaseDurationSec ?? 60,
+        // Persist independent verification gates (REQ-AI-005)
+        verification_requirements: (t.verificationRequirements ?? {}) as Json,
         status: "PENDING",
       }))
     )
     .select("*");
 
   if (taskErr || !insertedTasks) {
+    // Roll back orphan workflow shell to avoid broken partial drafts
+    await supabase
+      .from("workflows")
+      .update({ status: "CANCELLED", cancelled_at: new Date().toISOString() })
+      .eq("workflow_id", workflow.workflow_id);
     return apiError(500, "TASKS_CREATE_FAILED", "Failed saving workflow steps.");
   }
 
@@ -181,7 +229,19 @@ export async function POST(
       .filter((r): r is NonNullable<typeof r> => r !== null);
 
     if (depRows.length > 0) {
-      await supabase.from("dependencies").insert(depRows);
+      const { error: depErr } = await supabase.from("dependencies").insert(depRows);
+      if (depErr) {
+        // Never leave a dependency-free workflow that could violate INV-001 ordering!
+        await supabase
+          .from("workflows")
+          .update({ status: "CANCELLED", cancelled_at: new Date().toISOString() })
+          .eq("workflow_id", workflow.workflow_id);
+        return apiError(
+          500,
+          "DEPENDENCIES_CREATE_FAILED",
+          "Failed saving step dependencies; draft creation was cancelled safely."
+        );
+      }
     }
   }
 
@@ -191,7 +251,7 @@ export async function POST(
     event_type: "workflow.draft_created",
     actor_type: "USER",
     actor_id: user.id,
-    payload: { authoring_mode: parsed.data.authoringMode, task_count: insertedTasks.length },
+    payload: { authoring_mode: effectiveAuthoringMode, task_count: insertedTasks.length },
   });
 
   await supabase.from("audit_logs").insert({
@@ -201,7 +261,11 @@ export async function POST(
     action: "workflow.created",
     resource_type: "workflow",
     resource_id: workflow.workflow_id,
-    new_state: { name: workflow.name, status: workflow.status, authoring_mode: workflow.authoring_mode },
+    new_state: {
+      name: workflow.name,
+      status: workflow.status,
+      authoring_mode: effectiveAuthoringMode,
+    },
   });
 
   return apiJson(

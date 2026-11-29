@@ -15,8 +15,13 @@ export async function POST(
   const { workspaceId } = await context.params;
   const { user, workspaces } = await getAuthenticatedSession();
   if (!user) return apiError(401, "AUTH_REQUIRED", "Authentication required.");
-  if (!workspaces.some((w) => w.workspace_id === workspaceId)) {
+  const membership = workspaces.find((w) => w.workspace_id === workspaceId);
+  if (!membership) {
     return apiError(404, "WORKSPACE_NOT_FOUND", "Workspace not found.");
+  }
+  // Restrict AI planning calls to roles permitted to author workflows
+  if (!["OWNER", "ADMIN", "OPERATOR", "MEMBER"].includes(membership.role)) {
+    return apiError(403, "FORBIDDEN", "Your role cannot generate AI workflow plans.");
   }
 
   const raw = await request.json().catch(() => null);

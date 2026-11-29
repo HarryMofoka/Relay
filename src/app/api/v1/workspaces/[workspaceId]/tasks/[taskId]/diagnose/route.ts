@@ -11,8 +11,13 @@ export async function POST(
   const { workspaceId, taskId } = await context.params;
   const { supabase, user, workspaces } = await getAuthenticatedSession();
   if (!user) return apiError(401, "AUTH_REQUIRED", "Authentication required.");
-  if (!workspaces.some((w) => w.workspace_id === workspaceId)) {
+  const membership = workspaces.find((w) => w.workspace_id === workspaceId);
+  if (!membership) {
     return apiError(404, "WORKSPACE_NOT_FOUND", "Workspace not found.");
+  }
+  // Restrict advisory AI failure analysis to roles that can operate or author workflows
+  if (!["OWNER", "ADMIN", "OPERATOR", "MEMBER"].includes(membership.role)) {
+    return apiError(403, "FORBIDDEN", "Your role cannot run AI failure diagnostics.");
   }
 
   const { data: task } = await supabase
@@ -22,6 +27,14 @@ export async function POST(
     .eq("task_id", taskId)
     .single();
   if (!task) return apiError(404, "TASK_NOT_FOUND", "Task not found.");
+
+  if (task.status === "COMPLETED" || task.status === "CANCELLED") {
+    return apiError(
+      409,
+      "TASK_NOT_RECOVERABLE",
+      `Step "${task.title}" is already ${task.status} and does not require failure diagnosis.`
+    );
+  }
 
   const [executorsRes, siblingRes] = await Promise.all([
     supabase
@@ -33,6 +46,7 @@ export async function POST(
     supabase
       .from("tasks")
       .select("status")
+      .eq("workspace_id", workspaceId)
       .eq("workflow_id", task.workflow_id),
   ]);
 

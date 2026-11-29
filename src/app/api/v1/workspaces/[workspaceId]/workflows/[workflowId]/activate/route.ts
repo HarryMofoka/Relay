@@ -23,9 +23,20 @@ export async function POST(
     return apiError(403, "FORBIDDEN", "Your role cannot activate workflows.");
   }
 
-  const raw = await request.json().catch(() => ({}));
+  let raw: unknown = {};
+  const text = await request.text();
+  if (text.trim().length > 0) {
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      return apiError(400, "INVALID_JSON", "Request body must be valid JSON.");
+    }
+  }
   const parsed = ActivateSchema.safeParse(raw);
-  const humanApproved = parsed.success && parsed.data.humanPlanApprovalAcknowledged;
+  if (!parsed.success) {
+    return apiError(422, "VALIDATION_ERROR", "Invalid activation request payload.");
+  }
+  const humanApproved = parsed.data.humanPlanApprovalAcknowledged;
 
   const { data: workflow } = await supabase
     .from("workflows")
@@ -35,19 +46,35 @@ export async function POST(
     .single();
   if (!workflow) return apiError(404, "WORKFLOW_NOT_FOUND", "Workflow not found.");
 
-  const { data: tasks } = await supabase
-    .from("tasks")
-    .select("*")
-    .eq("workspace_id", workspaceId)
-    .eq("workflow_id", workflowId);
-  const { data: deps } = await supabase
-    .from("dependencies")
-    .select("*")
-    .eq("workspace_id", workspaceId)
-    .eq("workflow_id", workflowId);
+  const [tasksRes, depsRes, capRes] = await Promise.all([
+    supabase
+      .from("tasks")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .eq("workflow_id", workflowId),
+    supabase
+      .from("dependencies")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .eq("workflow_id", workflowId),
+    supabase
+      .from("capabilities")
+      .select("slug, status")
+      .or(`workspace_id.is.null,workspace_id.eq.${workspaceId}`),
+  ]);
 
-  const taskList = tasks ?? [];
+  const taskList = tasksRes.data ?? [];
   const idToKey = new Map(taskList.map((t) => [t.task_id, t.task_key]));
+  const knownCapabilities =
+    capRes.data && capRes.data.length > 0
+      ? new Set(capRes.data.filter((c) => c.status === "ACTIVE").map((c) => c.slug))
+      : undefined;
+
+  const rawDeps = depsRes.data ?? [];
+  const mappedDeps = rawDeps.map((d) => ({
+    upstreamTaskKey: idToKey.get(d.upstream_task_id) ?? `__missing_up_${d.upstream_task_id}`,
+    downstreamTaskKey: idToKey.get(d.downstream_task_id) ?? `__missing_down_${d.downstream_task_id}`,
+  }));
 
   const validation = validateWorkflowDefinition({
     name: workflow.name,
@@ -61,12 +88,8 @@ export async function POST(
       leaseDurationSec: t.lease_duration_sec,
       maxAttempts: t.max_attempts,
     })),
-    dependencies: (deps ?? [])
-      .map((d) => ({
-        upstreamTaskKey: idToKey.get(d.upstream_task_id) ?? "",
-        downstreamTaskKey: idToKey.get(d.downstream_task_id) ?? "",
-      }))
-      .filter((d) => d.upstreamTaskKey && d.downstreamTaskKey),
+    dependencies: mappedDeps,
+    knownCapabilities,
   });
 
   if (!validation.valid) {
@@ -94,21 +117,33 @@ export async function POST(
   }
 
   const now = new Date().toISOString();
-  const { error: actErr } = await supabase
+  // Atomic optimistic lock on version + DRAFT/READY prevents concurrent double-activation races
+  const { data: activatedWf, error: actErr } = await supabase
     .from("workflows")
     .update({
       status: "ACTIVE",
-      plan_approved_by_user_id: user.id,
-      plan_approved_at: now,
+      plan_approved_by_user_id: humanApproved ? user.id : workflow.plan_approved_by_user_id,
+      plan_approved_at: humanApproved ? now : workflow.plan_approved_at,
       activated_at: now,
       manifest_sha256: validation.manifestSha256,
       version: workflow.version + 1,
       updated_at: now,
     })
     .eq("workspace_id", workspaceId)
-    .eq("workflow_id", workflowId);
+    .eq("workflow_id", workflowId)
+    .eq("version", workflow.version)
+    .in("status", ["DRAFT", "READY"])
+    .select("workflow_id")
+    .maybeSingle();
 
   if (actErr) return apiError(500, "ACTIVATE_FAILED", actErr.message);
+  if (!activatedWf) {
+    return apiError(
+      409,
+      "VERSION_CONFLICT",
+      "Workflow was already activated or modified concurrently; refresh and try again."
+    );
+  }
 
   await supabase.from("audit_logs").insert({
     workspace_id: workspaceId,
@@ -118,10 +153,10 @@ export async function POST(
     resource_type: "workflow",
     resource_id: workflowId,
     previous_state: { status: workflow.status },
-    new_state: { status: "ACTIVE", human_approved: true },
+    new_state: { status: "ACTIVE", human_approved: humanApproved },
   });
 
-  // Delegate execution to the real DAG orchestrator (executor selection, adapters, verification, attestations)
+  // Delegate execution to the real DAG orchestrator
   const runResult = await advanceWorkflowExecution({
     supabase,
     workspaceId,

@@ -19,7 +19,11 @@ export async function POST(
   const membership = workspaces.find((w) => w.workspace_id === workspaceId);
   if (!membership) return apiError(404, "WORKSPACE_NOT_FOUND", "Workspace not found.");
   if (!["OWNER", "ADMIN", "OPERATOR", "APPROVER"].includes(membership.role)) {
-    return apiError(403, "NOT_AUTHORIZED_APPROVER", "Your role is not authorized to submit approval decisions.");
+    return apiError(
+      403,
+      "NOT_AUTHORIZED_APPROVER",
+      "Your role is not authorized to submit approval decisions."
+    );
   }
 
   const raw = await request.json().catch(() => null);
@@ -28,8 +32,15 @@ export async function POST(
     return apiError(422, "VALIDATION_ERROR", "Select APPROVED or REJECTED.");
   }
 
-  if (parsed.data.decision === "REJECTED" && (!parsed.data.rationale || parsed.data.rationale.length < 3)) {
-    return apiError(422, "RATIONALE_REQUIRED", "A brief reason is required when rejecting an approval.");
+  if (
+    parsed.data.decision === "REJECTED" &&
+    (!parsed.data.rationale || parsed.data.rationale.length < 3)
+  ) {
+    return apiError(
+      422,
+      "RATIONALE_REQUIRED",
+      "A brief reason is required when rejecting an approval."
+    );
   }
 
   const { data: approval } = await supabase
@@ -44,8 +55,58 @@ export async function POST(
     return apiError(409, "ALREADY_DECIDED", `Approval is already ${approval.status}.`);
   }
 
+  // Enforce approval deadline if configured
+  if (approval.expires_at && new Date(approval.expires_at).getTime() <= Date.now()) {
+    return apiError(409, "APPROVAL_EXPIRED", "This approval request has already expired.");
+  }
+
+  // Enforce per-approval policy if present (e.g., ["OWNER","ADMIN","APPROVER"])
+  const allowedPolicyRoles = Array.isArray(approval.required_approver_policy)
+    ? (approval.required_approver_policy as string[])
+    : ["OWNER", "ADMIN", "APPROVER"];
+  if (!allowedPolicyRoles.includes(membership.role)) {
+    return apiError(
+      403,
+      "NOT_AUTHORIZED_APPROVER",
+      `This checkpoint requires one of: ${allowedPolicyRoles.join(", ")}.`
+    );
+  }
+
+  // INV-004 / INV-005: Verify parent workflow and task are non-terminal before deciding
+  const [wfRes, taskRes] = await Promise.all([
+    supabase
+      .from("workflows")
+      .select("workflow_id, status, version")
+      .eq("workspace_id", workspaceId)
+      .eq("workflow_id", approval.workflow_id)
+      .single(),
+    supabase
+      .from("tasks")
+      .select("task_id, status, version")
+      .eq("workspace_id", workspaceId)
+      .eq("task_id", approval.task_id)
+      .single(),
+  ]);
+
+  if (!wfRes.data || !["ACTIVE", "RECOVERING", "PAUSED"].includes(wfRes.data.status)) {
+    return apiError(
+      409,
+      "WORKFLOW_TERMINAL",
+      `Parent workflow is ${wfRes.data?.status ?? "missing"} and can no longer accept approval decisions.`
+    );
+  }
+  if (!taskRes.data || ["COMPLETED", "CANCELLED"].includes(taskRes.data.status)) {
+    return apiError(
+      409,
+      "TASK_ALREADY_TERMINAL",
+      `Step is already ${taskRes.data?.status ?? "missing"} and cannot be modified (INV-005).`
+    );
+  }
+
   const decidedAt = new Date().toISOString();
-  const { error: updErr } = await supabase
+
+  // Atomic conditional update with `.select()` guarantees only ONE concurrent decision wins
+  const { data: claimedApproval, error: updErr } = await supabase
     .from("approvals")
     .update({
       status: parsed.data.decision,
@@ -55,10 +116,16 @@ export async function POST(
       version: approval.version + 1,
       updated_at: decidedAt,
     })
+    .eq("workspace_id", workspaceId)
     .eq("approval_id", approvalId)
-    .eq("status", "PENDING");
+    .eq("status", "PENDING")
+    .select("approval_id")
+    .maybeSingle();
 
   if (updErr) return apiError(500, "DECISION_FAILED", "Failed recording decision.");
+  if (!claimedApproval) {
+    return apiError(409, "ALREADY_DECIDED", "This approval was already decided concurrently.");
+  }
 
   const { hex: evidenceSha } = hashVerificationEvidence({
     taskId: approval.task_id,
@@ -83,10 +150,10 @@ export async function POST(
     verification_sha256: evidenceSha,
   });
 
-  let finalWorkflowStatus = "ACTIVE";
+  let finalWorkflowStatus = wfRes.data.status;
 
   if (parsed.data.decision === "APPROVED") {
-    await supabase
+    const { error: taskUpdErr } = await supabase
       .from("tasks")
       .update({
         status: "COMPLETED",
@@ -95,9 +162,15 @@ export async function POST(
           rationale: parsed.data.rationale ?? "Approved",
           decided_at: decidedAt,
         },
+        version: taskRes.data.version + 1,
         updated_at: decidedAt,
       })
-      .eq("task_id", approval.task_id);
+      .eq("task_id", approval.task_id)
+      .neq("status", "COMPLETED");
+
+    if (taskUpdErr) {
+      return apiError(500, "TASK_UPDATE_FAILED", "Approval recorded but failed completing step.");
+    }
 
     // Advance downstream dependencies through the real DAG orchestrator
     const advanced = await advanceWorkflowExecution({
@@ -115,13 +188,20 @@ export async function POST(
         status: "PERMANENT_FAILURE",
         last_error_code: "APPROVAL_REJECTED",
         last_error_message: parsed.data.rationale ?? "Rejected by reviewer.",
+        version: taskRes.data.version + 1,
         updated_at: decidedAt,
       })
-      .eq("task_id", approval.task_id);
+      .eq("task_id", approval.task_id)
+      .neq("status", "COMPLETED");
 
     await supabase
       .from("workflows")
-      .update({ status: "RECOVERING", updated_at: decidedAt })
+      .update({
+        status: "RECOVERING",
+        version: wfRes.data.version + 1,
+        updated_at: decidedAt,
+      })
+      .eq("workspace_id", workspaceId)
       .eq("workflow_id", approval.workflow_id);
   }
 

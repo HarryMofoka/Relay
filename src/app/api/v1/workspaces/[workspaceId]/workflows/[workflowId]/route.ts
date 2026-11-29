@@ -27,7 +27,6 @@ export async function GET(
     tasksRes,
     depsRes,
     attemptsRes,
-    verificationsRes,
     approvalsRes,
     eventsRes,
     recoveriesRes,
@@ -53,12 +52,6 @@ export async function GET(
       .eq("workflow_id", workflowId)
       .order("attempt_number", { ascending: false }),
     supabase
-      .from("verification_records")
-      .select("*")
-      .eq("workspace_id", workspaceId)
-      .order("verified_at", { ascending: false })
-      .limit(50),
-    supabase
       .from("approvals")
       .select("*")
       .eq("workspace_id", workspaceId)
@@ -70,7 +63,7 @@ export async function GET(
       .eq("workspace_id", workspaceId)
       .eq("workflow_id", workflowId)
       .order("sequence_num", { ascending: false })
-      .limit(40),
+      .limit(50),
     supabase
       .from("recovery_operations")
       .select("*")
@@ -96,14 +89,28 @@ export async function GET(
       .order("recorded_at", { ascending: false }),
   ]);
 
-  const taskIds = new Set((tasksRes.data ?? []).map((t) => t.task_id));
+  if (tasksRes.error) {
+    return apiError(500, "DB_ERROR", "Failed loading workflow tasks.");
+  }
+
+  // Scope verification_records strictly to this workflow's task IDs (avoids workspace-wide LIMIT 50 cutoff)
+  const taskIds = (tasksRes.data ?? []).map((t) => t.task_id);
+  const verificationsRes = taskIds.length
+    ? await supabase
+        .from("verification_records")
+        .select("*")
+        .eq("workspace_id", workspaceId)
+        .in("task_id", taskIds)
+        .order("verified_at", { ascending: false })
+        .limit(200)
+    : { data: [] };
 
   return apiJson({
     workflow,
     tasks: tasksRes.data ?? [],
     dependencies: depsRes.data ?? [],
     attempts: attemptsRes.data ?? [],
-    verifications: (verificationsRes.data ?? []).filter((v) => taskIds.has(v.task_id)),
+    verifications: verificationsRes.data ?? [],
     approvals: approvalsRes.data ?? [],
     events: eventsRes.data ?? [],
     recoveries: recoveriesRes.data ?? [],

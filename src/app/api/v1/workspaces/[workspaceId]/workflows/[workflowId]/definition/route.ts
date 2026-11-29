@@ -2,6 +2,22 @@ import { z } from "zod";
 import { apiError, apiJson } from "@/lib/api/http";
 import { getAuthenticatedSession } from "@/lib/supabase/server";
 import { validateWorkflowDefinition } from "@/lib/engine/validator";
+import type { Json } from "@/lib/supabase/database.types";
+
+const VerificationRuleSchema = z.object({
+  field: z.string().trim().min(1).max(120),
+  operator: z.enum(["exists", "non_empty", "equals", "min", "max", "matches_regex"]),
+  value: z.union([z.string(), z.number(), z.boolean()]).optional(),
+});
+
+const VerificationRequirementsSchema = z
+  .object({
+    requiredFields: z.array(z.string().trim().min(1).max(120)).max(30).optional(),
+    rules: z.array(VerificationRuleSchema).max(30).optional(),
+    requireArtifactHash: z.boolean().optional(),
+    requireHumanApproval: z.boolean().optional(),
+  })
+  .optional();
 
 const TaskSchema = z.object({
   taskKey: z.string().trim().min(1).max(64),
@@ -12,6 +28,7 @@ const TaskSchema = z.object({
   sideEffectClass: z.enum(["NONE", "IDEMPOTENT_EXTERNAL", "NON_IDEMPOTENT_EXTERNAL"]),
   maxAttempts: z.number().int().min(1).max(10).optional(),
   leaseDurationSec: z.number().int().min(10).max(3600).optional(),
+  verificationRequirements: VerificationRequirementsSchema,
 });
 
 const DepSchema = z.object({
@@ -28,8 +45,9 @@ const UpdateDefinitionSchema = z.object({
 
 /**
  * PUT /api/v1/workspaces/[workspaceId]/workflows/[workflowId]/definition
- * Updates a DRAFT workflow definition, validates acyclicity, bumps `definition_version`,
- * and recomputes the canonical `RELAY:WORKFLOW:V1` definition_hash.
+ * Updates a DRAFT or READY workflow definition, replaces its task & dependency graph,
+ * clears prior plan approval (DEC-002), bumps `definition_version`, and recomputes
+ * the canonical `RELAY:WORKFLOW:V1` definition hash.
  */
 export async function PUT(
   request: Request,
@@ -65,11 +83,21 @@ export async function PUT(
     return apiError(422, "VALIDATION_ERROR", "Provide valid workflow name, objective, and steps.");
   }
 
+  const { data: capRows } = await supabase
+    .from("capabilities")
+    .select("slug, status")
+    .or(`workspace_id.is.null,workspace_id.eq.${workspaceId}`);
+  const knownCapabilities =
+    capRows && capRows.length > 0
+      ? new Set(capRows.filter((c) => c.status === "ACTIVE").map((c) => c.slug))
+      : undefined;
+
   const validation = validateWorkflowDefinition({
     name: parsed.data.name,
     objective: parsed.data.objective,
     tasks: parsed.data.tasks,
     dependencies: parsed.data.dependencies,
+    knownCapabilities,
   });
 
   if (!validation.valid) {
@@ -84,29 +112,113 @@ export async function PUT(
   const nextDefVersion = workflow.definition_version + 1;
   const now = new Date().toISOString();
 
-  await supabase
+  // Replace draft dependencies & tasks so DB rows strictly match the new manifest_sha256
+  const { error: delDepsErr } = await supabase
+    .from("dependencies")
+    .delete()
+    .eq("workspace_id", workspaceId)
+    .eq("workflow_id", workflowId);
+  if (delDepsErr) {
+    return apiError(500, "DEFINITION_UPDATE_FAILED", "Could not replace draft dependencies.");
+  }
+
+  const { error: delTasksErr } = await supabase
+    .from("tasks")
+    .delete()
+    .eq("workspace_id", workspaceId)
+    .eq("workflow_id", workflowId);
+  if (delTasksErr) {
+    return apiError(500, "DEFINITION_UPDATE_FAILED", "Could not replace draft tasks.");
+  }
+
+  const { data: insertedTasks, error: insTasksErr } = await supabase
+    .from("tasks")
+    .insert(
+      parsed.data.tasks.map((t) => ({
+        workspace_id: workspaceId,
+        workflow_id: workflowId,
+        task_key: t.taskKey,
+        title: t.title,
+        description: t.description ?? "",
+        capability_slug: t.capabilitySlug,
+        executor_type: t.executorType,
+        side_effect_class: t.sideEffectClass,
+        max_attempts: t.maxAttempts ?? (t.sideEffectClass === "NON_IDEMPOTENT_EXTERNAL" ? 1 : 3),
+        lease_duration_sec: t.leaseDurationSec ?? 60,
+        verification_requirements: (t.verificationRequirements ?? {}) as Json,
+        status: "PENDING",
+      }))
+    )
+    .select("task_id, task_key");
+
+  if (insTasksErr || !insertedTasks) {
+    return apiError(500, "DEFINITION_UPDATE_FAILED", "Failed saving updated workflow steps.");
+  }
+
+  const keyToId = new Map(insertedTasks.map((t) => [t.task_key, t.task_id]));
+  if (parsed.data.dependencies.length > 0) {
+    const depRows = parsed.data.dependencies
+      .map((d) => {
+        const up = keyToId.get(d.upstreamTaskKey);
+        const down = keyToId.get(d.downstreamTaskKey);
+        if (!up || !down) return null;
+        return {
+          workspace_id: workspaceId,
+          workflow_id: workflowId,
+          upstream_task_id: up,
+          downstream_task_id: down,
+        };
+      })
+      .filter((r): r is NonNullable<typeof r> => r !== null);
+
+    if (depRows.length > 0) {
+      const { error: insDepErr } = await supabase.from("dependencies").insert(depRows);
+      if (insDepErr) {
+        return apiError(500, "DEFINITION_UPDATE_FAILED", "Failed saving updated dependencies.");
+      }
+    }
+  }
+
+  // Revert to DRAFT and clear any prior plan approval so edits require fresh human review (DEC-002)
+  const { data: updatedWf, error: wfUpdErr } = await supabase
     .from("workflows")
     .update({
       name: parsed.data.name,
       objective: parsed.data.objective,
       status: "DRAFT",
+      plan_approved_by_user_id: null,
+      plan_approved_at: null,
       definition_version: nextDefVersion,
       manifest_sha256: validation.manifestSha256,
       version: workflow.version + 1,
       updated_at: now,
     })
-    .eq("workflow_id", workflowId);
+    .eq("workspace_id", workspaceId)
+    .eq("workflow_id", workflowId)
+    .eq("version", workflow.version)
+    .select("workflow_id")
+    .maybeSingle();
 
-  // Sync on-chain projection flag if workflow is registered in Verifiable Mode
-  await supabase
-    .from("workflow_onchain_records")
-    .update({
-      definition_version: nextDefVersion,
-      definition_hash: validation.manifestSha256,
-      sync_status: "PENDING",
-      updated_at: now,
-    })
-    .eq("workflow_id", workflowId);
+  if (wfUpdErr) {
+    return apiError(500, "DEFINITION_UPDATE_FAILED", wfUpdErr.message);
+  }
+  if (!updatedWf) {
+    return apiError(409, "VERSION_CONFLICT", "Workflow was modified concurrently; refresh and retry.");
+  }
+
+  // Sync on-chain projection flag if workflow is registered in Verifiable Mode (operator/admin only)
+  if (["OWNER", "ADMIN", "OPERATOR"].includes(membership.role)) {
+    await supabase
+      .from("workflow_onchain_records")
+      .update({
+        definition_version: nextDefVersion,
+        definition_hash: validation.manifestSha256,
+        sync_status: "PENDING",
+        updated_at: now,
+      })
+      .eq("workspace_id", workspaceId)
+      .eq("workflow_id", workflowId);
+  }
 
   await supabase.from("audit_logs").insert({
     workspace_id: workspaceId,
@@ -122,6 +234,7 @@ export async function PUT(
     new_state: {
       definition_version: nextDefVersion,
       manifest_sha256: validation.manifestSha256,
+      task_count: insertedTasks.length,
     },
   });
 
@@ -129,6 +242,7 @@ export async function PUT(
     workflow_id: workflowId,
     definition_version: nextDefVersion,
     definition_hash: validation.manifestSha256,
+    task_count: insertedTasks.length,
     validation,
   });
 }
