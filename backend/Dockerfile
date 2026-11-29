@@ -2,12 +2,14 @@ FROM rust:1-slim-bookworm AS builder
 WORKDIR /app
 
 # Pre-compile third-party crates in a cacheable Docker layer before copying app sources.
-# Clear relay-backend fingerprints afterwards so Buildah's deterministic SOURCE_DATE_EPOCH
-# never causes Cargo to skip compiling the real src/ tree.
+# Use `cargo clean --release -p relay-backend` so Cargo removes only the dummy binary and
+# its fingerprints (guaranteeing the real src/ tree always compiles in the next layer)
+# while keeping all compiled third-party dependencies cached.
 COPY Cargo.toml ./
 RUN mkdir -p src && printf 'fn main() {}\n' > src/main.rs \
   && cargo build --release \
-  && rm -rf src target/release/relay-backend target/release/deps/relay_backend* target/release/.fingerprint/relay-backend*
+  && cargo clean --release -p relay-backend \
+  && rm -rf src
 
 # Build the real relay-backend release binary against cached crate dependencies.
 COPY src ./src
@@ -17,7 +19,7 @@ FROM debian:bookworm-slim
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates \
   && rm -rf /var/lib/apt/lists/* \
-  && useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin relay
+  && useradd --system --no-create-home --shell /usr/sbin/nologin relay
 COPY --from=builder /app/target/release/relay-backend /usr/local/bin/relay-backend
 USER relay
 EXPOSE 8080

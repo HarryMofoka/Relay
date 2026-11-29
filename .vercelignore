@@ -1,15 +1,16 @@
-# Exclude non-runtime media, docs, on-chain workspace, and local secrets from Vercel uploads.
-# NOTE: Do NOT ignore `backend/` — Vercel Services builds `backend/Dockerfile` from this repo root.
-relay-demo.mp4
-*.mp4
-*.mov
-screenshots/
-relay-hero.html
-docs/
-programs/
-supabase/
-.ai/
-.github/
-.env
-.env.*
-!.env.example
+# Exclude non-runtime root media, docs, on-chain workspace, and local secrets from Vercel uploads.
+# IMPORTANT: Anchor paths with a leading `/` so nested app directories like `src/lib/supabase/`
+# are NEVER matched! Do NOT ignore `/backend/` — Vercel Services builds `backend/Dockerfile`.
+/relay-demo.mp4
+/*.mp4
+/*.mov
+/screenshots/
+/relay-hero.html
+/docs/
+/programs/
+/supabase/
+/.ai/
+/.github/
+/.env
+/.env.*
+!/.env.example
