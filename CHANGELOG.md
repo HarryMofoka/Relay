@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Updated — Factual Ledger & Test Catalog Sync (`2026-11-29`)
+- Updated `docs/status/CURRENT_STATE.md` and `docs/engineering/TEST_CASES.md` with verified Phase 0–2 implementation status, `14/14` passing Vitest unit/security tests, full production `next build` route verification, and zero banned jargon hits across all 12 authenticated/offline `.tsx` files.
+
 ### Added — Full-Screen `/settings` Workspace, Privacy & PWA Storage Console (`2026-11-29`)
 - Implemented edge-to-edge full-screen `/settings` (`src/app/(app)/settings/page.tsx`) with profile/session security info, isolated workspace creation & switcher, POPIA/GDPR data governance summary, live PWA install & standalone status, iOS Safari install guide, honest offline capability boundaries (`DEC-015`), and shared-device `Clear Local Device Data` purge control.
 
