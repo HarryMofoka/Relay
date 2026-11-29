@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Stage 6: Real DAG Execution Orchestrator, Executor Adapters & SSE Stream (`2026-11-29`)
+- Implemented `src/lib/engine/orchestrator.ts` with pure DAG dependency unlocking (`computeUnlockedTaskIds`), verified/healthy backup executor selection (`selectCompatibleExecutor`), real SSRF-checked HTTPS webhook & Gemini/structured adapters (`dispatchTaskToAdapter`), independent verification (`REQ-AI-005`), and Solana `execution_attestations` projection recording.
+- Replaced inline simulated step loops in `/activate`, `/approvals/[id]/decision`, and `/tasks/[id]/recover` with `advanceWorkflowExecution`, so recovery retries and reassignments genuinely run fresh attempts through replacement executors while preserving completed upstream steps (`INV-005`).
+- Added live Server-Sent Events endpoint `GET /api/v1/workspaces/[id]/workflows/[id]/events/stream` with `Last-Event-ID` cursor resume and `src/lib/engine/__tests__/orchestrator.test.ts`.
+
 ### Added — Stage 5: Live DB Migration `0004`, Security Hardening, SIWS & Solana Tx APIs (`2026-11-29`)
 - Applied `supabase/migrations/0004_solana_and_orchestration.sql` to live Supabase PostgreSQL 17 project `RELAY` (`rdzowsdeznimkcyxtnmx`): added 9 RLS-protected tables (`user_wallets`, `wallet_auth_challenges`, `executor_signing_authorities`, `executor_signer_secrets`, `workflow_onchain_records`, `workflow_executor_permissions`, `execution_attestations`, `chain_transactions`, `chain_indexer_cursors`) + write-only `public.store_integration_credential` RPC, and regenerated `src/lib/supabase/database.types.ts`.
 - Implemented Ed25519 SIWS signature verification (`src/lib/solana/siws.ts` + `src/lib/solana/__tests__/siws.test.ts`) and `/api/v1/auth/wallet` (single-use challenge + link/unlink).

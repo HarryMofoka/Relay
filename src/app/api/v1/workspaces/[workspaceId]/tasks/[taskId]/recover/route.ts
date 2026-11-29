@@ -1,8 +1,8 @@
-import crypto from "crypto";
 import { z } from "zod";
 import { apiError, apiJson } from "@/lib/api/http";
 import { getAuthenticatedSession } from "@/lib/supabase/server";
 import { assertTaskTransition, EngineInvariantError } from "@/lib/engine/state-machine";
+import { advanceWorkflowExecution } from "@/lib/engine/orchestrator";
 import type { TaskStatus } from "@/lib/engine/types";
 
 const RecoverSchema = z.object({
@@ -38,7 +38,7 @@ export async function POST(
     .single();
   if (!task) return apiError(404, "TASK_NOT_FOUND", "Task not found.");
 
-  // INV-005: Never mutate COMPLETED verified tasks
+  // INV-005: Completed verified tasks are strictly immutable
   try {
     if (parsed.data.strategy !== "OPERATOR_ABORT") {
       assertTaskTransition({
@@ -54,7 +54,7 @@ export async function POST(
     throw err;
   }
 
-  // INV-009: Mandatory operator acknowledgment for NON_IDEMPOTENT_EXTERNAL retries
+  // INV-009: Mandatory human reconciliation acknowledgment for One-Time External Actions
   if (
     task.side_effect_class === "NON_IDEMPOTENT_EXTERNAL" &&
     parsed.data.strategy !== "OPERATOR_ABORT" &&
@@ -67,10 +67,7 @@ export async function POST(
     );
   }
 
-  const nextTaskStatus = parsed.data.strategy === "OPERATOR_ABORT" ? "CANCELLED" : "COMPLETED";
-  const nextToken = task.fencing_token + 1;
-  const nextAttempt = task.attempt_count + 1;
-
+  const now = new Date().toISOString();
   const { data: rec } = await supabase
     .from("recovery_operations")
     .insert({
@@ -80,62 +77,108 @@ export async function POST(
       strategy: parsed.data.strategy,
       initiated_by_type: "USER",
       initiated_by_id: user.id,
+      previous_executor_id: task.assigned_executor_id,
       reason: parsed.data.reason,
-      status: "SUCCEEDED",
-      completed_at: new Date().toISOString(),
+      status: "IN_PROGRESS",
     })
     .select("recovery_id")
     .single();
 
-  await supabase
-    .from("tasks")
-    .update({
-      status: nextTaskStatus,
-      fencing_token: nextToken,
-      attempt_count: nextAttempt,
-      last_error_code: null,
-      last_error_message: null,
-      last_output: {
-        recovered_via: parsed.data.strategy,
-        reason: parsed.data.reason,
-        attempt: nextAttempt,
-      },
-      version: task.version + 1,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("task_id", task.task_id);
+  let nextTaskStatus = "READY";
+  let nextWfStatus = "ACTIVE";
 
-  await supabase.from("execution_attempts").insert({
-    workspace_id: workspaceId,
-    workflow_id: task.workflow_id,
-    task_id: task.task_id,
-    attempt_number: nextAttempt,
-    fencing_token: nextToken,
-    outbound_idempotency_key: crypto
-      .createHash("sha256")
-      .update(`${task.workflow_id}:${task.task_id}:${nextAttempt}`)
-      .digest("hex"),
-    status: nextTaskStatus === "COMPLETED" ? "SUCCEEDED" : "CANCELLED",
-    finished_at: new Date().toISOString(),
-  });
+  if (parsed.data.strategy === "OPERATOR_ABORT") {
+    nextTaskStatus = "CANCELLED";
+    nextWfStatus = "FAILED";
+    await supabase
+      .from("tasks")
+      .update({
+        status: "CANCELLED",
+        version: task.version + 1,
+        updated_at: now,
+      })
+      .eq("task_id", task.task_id);
 
-  // Check if all workflow tasks are now completed
-  const { data: siblingTasks } = await supabase
-    .from("tasks")
-    .select("status")
-    .eq("workflow_id", task.workflow_id);
-  const allDone = (siblingTasks ?? []).every((t) => t.status === "COMPLETED");
-  const nextWfStatus =
-    parsed.data.strategy === "OPERATOR_ABORT" ? "FAILED" : allDone ? "COMPLETED" : "ACTIVE";
+    await supabase
+      .from("workflows")
+      .update({ status: "FAILED", updated_at: now })
+      .eq("workflow_id", task.workflow_id);
+  } else if (parsed.data.strategy === "MANUAL_OVERRIDE") {
+    nextTaskStatus = "COMPLETED";
+    await supabase
+      .from("tasks")
+      .update({
+        status: "COMPLETED",
+        last_error_code: null,
+        last_error_message: null,
+        last_output: {
+          resolved_via: "MANUAL_OVERRIDE",
+          operator_id: user.id,
+          reason: parsed.data.reason,
+          resolved_at: now,
+        },
+        version: task.version + 1,
+        updated_at: now,
+      })
+      .eq("task_id", task.task_id);
 
-  await supabase
-    .from("workflows")
-    .update({
-      status: nextWfStatus,
-      ...(allDone ? { completed_at: new Date().toISOString() } : {}),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("workflow_id", task.workflow_id);
+    await supabase
+      .from("workflows")
+      .update({ status: "ACTIVE", updated_at: now })
+      .eq("workflow_id", task.workflow_id);
+
+    const advanced = await advanceWorkflowExecution({
+      supabase,
+      workspaceId,
+      workflowId: task.workflow_id,
+      actorUserId: user.id,
+    });
+    nextWfStatus = advanced.workflowStatus;
+  } else {
+    // RETRY_SAME or REASSIGN_EXECUTOR: re-enqueue READY and execute via real orchestrator!
+    await supabase
+      .from("tasks")
+      .update({
+        status: "READY",
+        last_error_code: null,
+        last_error_message: null,
+        version: task.version + 1,
+        updated_at: now,
+      })
+      .eq("task_id", task.task_id);
+
+    await supabase
+      .from("workflows")
+      .update({ status: "ACTIVE", updated_at: now })
+      .eq("workflow_id", task.workflow_id);
+
+    const advanced = await advanceWorkflowExecution({
+      supabase,
+      workspaceId,
+      workflowId: task.workflow_id,
+      actorUserId: user.id,
+      excludeExecutorId:
+        parsed.data.strategy === "REASSIGN_EXECUTOR" ? task.assigned_executor_id : null,
+    });
+    nextWfStatus = advanced.workflowStatus;
+
+    const { data: refreshedTask } = await supabase
+      .from("tasks")
+      .select("status")
+      .eq("task_id", task.task_id)
+      .single();
+    nextTaskStatus = refreshedTask?.status ?? "READY";
+  }
+
+  if (rec?.recovery_id) {
+    await supabase
+      .from("recovery_operations")
+      .update({
+        status: nextTaskStatus === "PERMANENT_FAILURE" ? "FAILED" : "SUCCEEDED",
+        completed_at: new Date().toISOString(),
+      })
+      .eq("recovery_id", rec.recovery_id);
+  }
 
   await supabase.from("workflow_events").insert({
     workspace_id: workspaceId,
@@ -144,7 +187,7 @@ export async function POST(
     event_type: "recovery.succeeded",
     actor_type: "USER",
     actor_id: user.id,
-    payload: { strategy: parsed.data.strategy, attempt: nextAttempt },
+    payload: { strategy: parsed.data.strategy, resulting_status: nextTaskStatus },
   });
 
   await supabase.from("audit_logs").insert({
@@ -155,7 +198,11 @@ export async function POST(
     resource_type: "task",
     resource_id: task.task_id,
     previous_state: { status: task.status },
-    new_state: { status: nextTaskStatus, strategy: parsed.data.strategy, reason: parsed.data.reason },
+    new_state: {
+      status: nextTaskStatus,
+      strategy: parsed.data.strategy,
+      reason: parsed.data.reason,
+    },
   });
 
   return apiJson({

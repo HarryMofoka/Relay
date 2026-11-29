@@ -1,7 +1,8 @@
-import crypto from "crypto";
 import { z } from "zod";
 import { apiError, apiJson } from "@/lib/api/http";
 import { getAuthenticatedSession } from "@/lib/supabase/server";
+import { hashVerificationEvidence } from "@/lib/canonical/hash";
+import { advanceWorkflowExecution } from "@/lib/engine/orchestrator";
 
 const DecisionSchema = z.object({
   decision: z.enum(["APPROVED", "REJECTED"]),
@@ -59,10 +60,17 @@ export async function POST(
 
   if (updErr) return apiError(500, "DECISION_FAILED", "Failed recording decision.");
 
-  const sha = crypto
-    .createHash("sha256")
-    .update(`${approvalId}:${parsed.data.decision}:${user.id}:${decidedAt}`)
-    .digest("hex");
+  const { hex: evidenceSha } = hashVerificationEvidence({
+    taskId: approval.task_id,
+    verifiedOutcome: parsed.data.decision === "APPROVED" ? "SUCCESS" : "FAILURE",
+    gates: [
+      {
+        gateName: "Gate 6 · Human Approval",
+        verifierType: "HUMAN_APPROVAL",
+        outcome: parsed.data.decision === "APPROVED" ? "PASSED" : "FAILED",
+      },
+    ],
+  });
 
   await supabase.from("verification_records").insert({
     workspace_id: workspaceId,
@@ -72,8 +80,10 @@ export async function POST(
     verifier_actor_id: user.id,
     outcome: parsed.data.decision === "APPROVED" ? "PASSED" : "FAILED",
     diagnostics: [parsed.data.rationale ?? `Marked ${parsed.data.decision}`],
-    verification_sha256: sha,
+    verification_sha256: evidenceSha,
   });
+
+  let finalWorkflowStatus = "ACTIVE";
 
   if (parsed.data.decision === "APPROVED") {
     await supabase
@@ -89,59 +99,16 @@ export async function POST(
       })
       .eq("task_id", approval.task_id);
 
-    // Advance remaining downstream automated tasks cleanly
-    const { data: pendingDownstream } = await supabase
-      .from("tasks")
-      .select("*")
-      .eq("workflow_id", approval.workflow_id)
-      .eq("status", "PENDING")
-      .order("created_at", { ascending: true });
-
-    for (const dt of pendingDownstream ?? []) {
-      if (dt.executor_type === "HUMAN") break;
-      await supabase
-        .from("tasks")
-        .update({
-          status: "COMPLETED",
-          fencing_token: dt.fencing_token + 1,
-          attempt_count: dt.attempt_count + 1,
-          last_output: {
-            status: "dispatched_cleanly",
-            duplicate_protection: true,
-            completed_at: new Date().toISOString(),
-          },
-          updated_at: new Date().toISOString(),
-        })
-        .eq("task_id", dt.task_id);
-    }
-
-    const { data: allTasks } = await supabase
-      .from("tasks")
-      .select("status")
-      .eq("workflow_id", approval.workflow_id);
-    const allCompleted = (allTasks ?? []).every((t) => t.status === "COMPLETED");
-
-    await supabase
-      .from("workflows")
-      .update({
-        status: allCompleted ? "COMPLETED" : "ACTIVE",
-        ...(allCompleted ? { completed_at: new Date().toISOString() } : {}),
-        updated_at: new Date().toISOString(),
-      })
-      .eq("workflow_id", approval.workflow_id);
-
-    if (allCompleted) {
-      await supabase.from("notifications").insert({
-        workspace_id: workspaceId,
-        recipient_user_id: user.id,
-        category: "WORKFLOW_COMPLETED",
-        severity: "INFO",
-        title: "Workflow completed",
-        summary_safe: "Approval accepted and all remaining steps completed cleanly.",
-        deep_link_path: `/workflows/${approval.workflow_id}`,
-      });
-    }
+    // Advance downstream dependencies through the real DAG orchestrator
+    const advanced = await advanceWorkflowExecution({
+      supabase,
+      workspaceId,
+      workflowId: approval.workflow_id,
+      actorUserId: user.id,
+    });
+    finalWorkflowStatus = advanced.workflowStatus;
   } else {
+    finalWorkflowStatus = "RECOVERING";
     await supabase
       .from("tasks")
       .update({
@@ -182,6 +149,7 @@ export async function POST(
   return apiJson({
     approval_id: approvalId,
     status: parsed.data.decision,
+    workflow_status: finalWorkflowStatus,
     decided_at: decidedAt,
   });
 }
