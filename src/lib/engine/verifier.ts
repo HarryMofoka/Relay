@@ -1,4 +1,4 @@
-import crypto from "crypto";
+import { hashExecutionResult } from "@/lib/canonical/hash";
 import type { VerificationRequirements } from "./types";
 
 export interface GateCheckResult {
@@ -38,10 +38,10 @@ export function runIndependentVerification(params: {
 }): VerificationSummary {
   const gates: GateCheckResult[] = [];
   const safeOutput = params.output && typeof params.output === "object" ? params.output : {};
-  const payloadSha256 = crypto
-    .createHash("sha256")
-    .update(JSON.stringify(safeOutput), "utf8")
-    .digest("hex");
+  const { hex: payloadSha256 } = hashExecutionResult({
+    payload: safeOutput,
+    artifactRefs: params.artifactRefs,
+  });
 
   // Gate 1: Structured Schema / Required Fields
   const schemaErrors: string[] = [];

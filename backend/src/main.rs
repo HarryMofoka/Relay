@@ -1,4 +1,5 @@
 mod auth;
+mod canonical;
 mod engine;
 mod routes;
 mod workers;

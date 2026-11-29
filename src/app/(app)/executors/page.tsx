@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "@/components/app/AppShell";
 import { usePwa } from "@/components/PwaRegistrar";
+import { RangeSlider } from "@/components/ui/RangeSlider";
 
 interface ExecutorItem {
   executor_id: string;
@@ -521,23 +522,17 @@ export default function ExecutorsPage() {
               </p>
             </div>
 
-            <div>
-              <label
-                htmlFor="ex-conc"
-                className="block text-[11px] font-mono uppercase tracking-[0.15em] text-white/45 mb-1.5"
-              >
-                Max Concurrent Steps ({maxConcurrency})
-              </label>
-              <input
-                id="ex-conc"
-                type="range"
-                min={1}
-                max={25}
-                value={maxConcurrency}
-                onChange={(e) => setMaxConcurrency(Number(e.target.value))}
-                className="w-full accent-white"
-              />
-            </div>
+            <RangeSlider
+              id="ex-conc"
+              label="Max Concurrent Steps"
+              value={maxConcurrency}
+              min={1}
+              max={25}
+              step={1}
+              unit="tasks"
+              helperText="Parallel lease cap"
+              onChange={setMaxConcurrency}
+            />
 
             <div>
               <div className="text-[11px] font-mono uppercase tracking-[0.15em] text-white/45 mb-2">

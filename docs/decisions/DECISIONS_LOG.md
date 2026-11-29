@@ -20,7 +20,7 @@
 | `DEC-007` | Backend Language & Runtime: Rust (`Axum` + `Tokio`) + Next.js SSR BFF | `CONFIRMED` | Phase 0 / 1 |
 | `DEC-008` | Authentication Provider & Session Architecture: Supabase Auth (`@supabase/ssr`) | `CONFIRMED` | Phase 0 / 1 |
 | `DEC-009` | Job Queue & Event Infrastructure: PostgreSQL Transactional Outbox (`SKIP LOCKED`) | `CONFIRMED` | Phase 0 / 1 |
-| `DEC-010` | Solana Program Framework (Anchor vs. Native Rust) | `UNRESOLVED` | Phase 4 |
+| `DEC-010` | Solana Program Framework: Anchor (Rust) Coordination Program (`v1`) | `CONFIRMED` | Stage 2–4 |
 | `DEC-011` | AI Model Provider: Provider-Agnostic Adapter (Gemini/OpenAI/Anthropic + Local Fallback) | `CONFIRMED` | Phase 2 / 3 |
 | `DEC-012` | File / Object Storage & Cloud Hosting: Supabase Storage & Managed Cloud | `CONFIRMED` | Phase 0 / 1 |
 | `DEC-013` | Secrets Management & Envelope Encryption: AES-256-GCM Envelope (KMS-Upgradeable) | `CONFIRMED` | Phase 0 / 1 |
@@ -94,9 +94,6 @@
 
 ---
 
-## Unresolved Decisions (`UNRESOLVED` — Non-Blocking Until Phase 4)
-
-### `DEC-010` — Solana Program Development Framework
-- **Status:** `UNRESOLVED` (Blocks Phase 4 only — does NOT block MVP)
-- **Options:** Anchor (Rust) vs. Native Rust (`solana-program` / `pinocchio`).
-- **Decision Needed:** Approve framework prior to Phase 4 Solana implementation.
+### `DEC-010` — Solana Program Framework & Approved v1 Coordination Model
+- **Status:** `CONFIRMED` (2026-11-29 — Approved by project owner)
+- **Decision:** Use **Anchor (Rust)** under `programs/relay-coordination/` implementing the v1 verifiable coordination & permission protocol (`WorkflowAccount`, `ExecutorPermission`, `ExecutionAttestation`, 5-state `WorkflowStatus`, 2-state `ExecutionOutcome`, domain-separated SHA-256 `RELAY:{WORKFLOW,TASK,RESULT,EVIDENCE}:V1`, and 6 instructions: `create_workflow`, `update_workflow_definition`, `authorize_executor`, `set_executor_active`, `set_workflow_status`, `record_execution`). Kept strictly opt-in ("Verifiable Mode") per `DEC-003`. SPL escrow vaults (`TaskEscrowRecord`/`EscrowVault`) remain deferred to a separate `v2` program.

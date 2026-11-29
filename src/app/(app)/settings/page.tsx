@@ -100,8 +100,9 @@ export default function SettingsPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          workspaceName: newWorkspaceName.trim(),
-          displayName: user.display_name,
+          name: newWorkspaceName.trim(),
+          type: "TEAM",
+          display_name: user.display_name,
         }),
       });
       const data = await res.json();

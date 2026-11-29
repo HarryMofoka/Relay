@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Stage 1: Canonical Domain-Separated Hashing, Custom Liquid-Glass Sliders & Spec Alignment (`2026-11-29`)
+- Promoted `DEC-010` (`Anchor` Rust) to `CONFIRMED` in `docs/decisions/DECISIONS_LOG.md`, aligned `docs/architecture/SMART_CONTRACT_SPEC.md` with the approved Section 4 v1 coordination model, and added `docs/architecture/CANONICAL_HASHING_SPEC.md`.
+- Implemented unified RFC 8785 canonical JSON + domain-separated SHA-256 (`RELAY:WORKFLOW:V1`, `RELAY:TASK:V1`, `RELAY:RESULT:V1`, `RELAY:EVIDENCE:V1`) in both TypeScript (`src/lib/canonical/hash.ts`) and Rust (`backend/src/canonical/mod.rs`), wired into `validator.ts`, `verifier.ts`, and `backend/src/engine/mod.rs`, with 5 new Vitest tests (`src/lib/__tests__/canonical.test.ts`).
+- Created custom-made Liquid-Glass `RangeSlider` (`src/components/ui/RangeSlider.tsx` — pointer/touch drag, keyboard navigation, ARIA `role="slider"`, zero native `<input type="range">`), replaced the native slider on `/executors`, and added custom step attempt & lease timeout sliders on `/workflows/new`.
+- Fixed `/settings` workspace creation payload (`src/app/(app)/settings/page.tsx`) to match `POST /api/v1/workspaces` (`{ name, type, display_name }`).
+
 ### Added — Existing Architecture Audit & Solana/Backend Integration Roadmap (`2026-11-29`)
 - Added `docs/architecture/EXISTING_ARCHITECTURE_AUDIT.md` documenting the verified tech stack, repository tree, 13-page frontend inventory, custom slider audit, live vs. simulated/mocked execution paths, data models, frontend-to-backend/on-chain integration map, 7 architectural conflicts against the approved Solana specification (`C-1`–`C-7`), security review, and 7 owner decisions (`OD-1`–`OD-7`).
 - Added `docs/architecture/INTEGRATION_ROADMAP.md` detailing the 8-stage dependency-ordered integration plan tailored to the existing Next.js 16 + Supabase PostgreSQL 17 + Rust Axum codebase and Solana coordination program.

@@ -1,8 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
+use serde_json::json;
 use thiserror::Error;
+
+use crate::canonical::{domain_sha256_hex, DOMAIN_WORKFLOW_V1};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
@@ -153,12 +155,27 @@ pub fn validate_acyclic_dag(
         return Err(EngineError::CycleDetected(cyclic));
     }
 
-    let mut hasher = Sha256::new();
-    for key in &order {
-        hasher.update(key.as_bytes());
-        hasher.update(b"|");
-    }
-    let manifest_sha256 = hex::encode(hasher.finalize());
+    let mut sorted_tasks: Vec<&TaskNode> = tasks.iter().collect();
+    sorted_tasks.sort_by(|a, b| a.task_key.cmp(&b.task_key));
+    let mut sorted_deps: Vec<&DepEdge> = deps.iter().collect();
+    sorted_deps.sort_by(|a, b| {
+        a.upstream_task_key
+            .cmp(&b.upstream_task_key)
+            .then_with(|| a.downstream_task_key.cmp(&b.downstream_task_key))
+    });
+
+    let canonical_payload = json!({
+        "dependencies": sorted_deps.iter().map(|d| json!({
+            "downstream_task_key": d.downstream_task_key,
+            "upstream_task_key": d.upstream_task_key,
+        })).collect::<Vec<_>>(),
+        "tasks": sorted_tasks.iter().map(|t| json!({
+            "capability_slug": t.capability_slug,
+            "side_effect_class": t.side_effect_class,
+            "task_key": t.task_key,
+        })).collect::<Vec<_>>(),
+    });
+    let manifest_sha256 = domain_sha256_hex(DOMAIN_WORKFLOW_V1, &canonical_payload);
 
     Ok(DagValidationResult {
         topological_order: order,

@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "@/components/app/AppShell";
 import { usePwa } from "@/components/PwaRegistrar";
+import { RangeSlider } from "@/components/ui/RangeSlider";
 import {
   deleteLocalWorkflowDraft,
   listLocalWorkflowDrafts,
@@ -930,6 +931,46 @@ function WorkflowBuilderInner() {
                           </option>
                         </select>
                       </div>
+                    </div>
+
+                    {/* Custom-Made Liquid-Glass Sliders for Step Execution Bounds */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                      <RangeSlider
+                        id={`step-attempts-${task.taskKey}`}
+                        label="Max Attempts"
+                        value={
+                          task.sideEffectClass === "NON_IDEMPOTENT_EXTERNAL"
+                            ? 1
+                            : (task.maxAttempts ?? 3)
+                        }
+                        min={1}
+                        max={8}
+                        step={1}
+                        unit="tries"
+                        disabled={task.sideEffectClass === "NON_IDEMPOTENT_EXTERNAL"}
+                        helperText={
+                          task.sideEffectClass === "NON_IDEMPOTENT_EXTERNAL"
+                            ? "Locked at 1 for One-Time Actions"
+                            : "Automatic retry cap"
+                        }
+                        onChange={(val) =>
+                          handleUpdateTask(task.taskKey, { maxAttempts: val })
+                        }
+                      />
+
+                      <RangeSlider
+                        id={`step-timeout-${task.taskKey}`}
+                        label="Step Lease Timeout"
+                        value={task.leaseDurationSec ?? 60}
+                        min={15}
+                        max={600}
+                        step={15}
+                        unit="sec"
+                        helperText="Stall detection window"
+                        onChange={(val) =>
+                          handleUpdateTask(task.taskKey, { leaseDurationSec: val })
+                        }
+                      />
                     </div>
 
                     {/* Upstream dependency toggles */}

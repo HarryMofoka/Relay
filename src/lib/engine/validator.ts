@@ -1,4 +1,4 @@
-import crypto from "crypto";
+import { hashWorkflowDefinition } from "@/lib/canonical/hash";
 import type { DependencyDraft, TaskDraft, ValidationIssue, ValidationReport } from "./types";
 
 export const MVP_MAX_TASKS_PER_WORKFLOW = 200;
@@ -151,24 +151,13 @@ export function validateWorkflowDefinition(params: {
     });
   }
 
-  // Canonical SHA-256 manifest digest (sorted deterministically)
-  const canonicalManifest = JSON.stringify({
-    name: params.name.trim(),
-    objective: params.objective.trim(),
-    tasks: [...tasks]
-      .sort((a, b) => a.taskKey.localeCompare(b.taskKey))
-      .map((t) => ({
-        taskKey: t.taskKey,
-        capabilitySlug: t.capabilitySlug,
-        executorType: t.executorType,
-        sideEffectClass: t.sideEffectClass,
-      })),
-    dependencies: [...dependencies]
-      .map((d) => `${d.upstreamTaskKey}->${d.downstreamTaskKey}`)
-      .sort(),
+  // Domain-separated canonical SHA-256 manifest digest (`RELAY:WORKFLOW:V1`)
+  const { hex: manifestSha256 } = hashWorkflowDefinition({
+    name: params.name,
+    objective: params.objective,
+    tasks,
+    dependencies,
   });
-
-  const manifestSha256 = crypto.createHash("sha256").update(canonicalManifest, "utf8").digest("hex");
 
   return {
     valid: issues.length === 0,
