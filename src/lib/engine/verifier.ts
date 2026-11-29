@@ -152,6 +152,12 @@ export function runIndependentVerification(params: {
         }
         break;
       }
+      default:
+        // Fail closed on unrecognized rule operators rather than silently skipping checks.
+        ruleErrors.push(
+          `Unsupported verification rule operator "${String((rule as { operator?: unknown }).operator)}" for "${rule.field}".`
+        );
+        break;
     }
   }
 

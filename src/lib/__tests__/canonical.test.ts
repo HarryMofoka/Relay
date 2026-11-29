@@ -92,6 +92,64 @@ describe("Canonical Serialization & Domain-Separated Commitments", () => {
 
     expect(wfA.hex).toBe(wfB.hex);
     expect(wfA.bytes).toHaveLength(32);
+    // Cross-language golden vector verified identically in `backend/src/engine/mod.rs`.
+    expect(wfA.hex).toBe("3245d0a42f5c88780d1c839930b53e947b5cb5f395b87608707e04374d84a52e");
+
+    // Duplicate dependency edges must be deduplicated without altering manifest_sha256.
+    const wfWithDupEdge = hashWorkflowDefinition({
+      name: "Invoice Flow",
+      objective: "Verify and pay vendor",
+      tasks: [
+        {
+          taskKey: "a_extract",
+          title: "Extract",
+          capabilitySlug: "docs.extract_entities@1.4.0",
+          executorType: "AI_AGENT",
+          sideEffectClass: "NONE",
+        },
+        {
+          taskKey: "b_pay",
+          title: "Pay",
+          capabilitySlug: "billing.provision@2.1.0",
+          executorType: "APP_SERVICE",
+          sideEffectClass: "NON_IDEMPOTENT_EXTERNAL",
+        },
+      ],
+      dependencies: [
+        { upstreamTaskKey: "a_extract", downstreamTaskKey: "b_pay" },
+        { upstreamTaskKey: "a_extract", downstreamTaskKey: "b_pay" },
+      ],
+    });
+    expect(wfWithDupEdge.hex).toBe(wfA.hex);
+
+    // Code-unit sorting (RFC 8785 §3.2.3): uppercase 'B' (0x42) sorts before lowercase 'a' (0x61).
+    const wfCaseOrder = hashWorkflowDefinition({
+      name: "Case Test",
+      objective: "Code-unit ordering",
+      tasks: [
+        {
+          taskKey: "a_step",
+          title: "Lower",
+          capabilitySlug: "rules.evaluate@1.0.0",
+          executorType: "APP_SERVICE",
+          sideEffectClass: "NONE",
+        },
+        {
+          taskKey: "B_step",
+          title: "Upper",
+          capabilitySlug: "rules.evaluate@1.0.0",
+          executorType: "APP_SERVICE",
+          sideEffectClass: "NONE",
+        },
+      ],
+      dependencies: [],
+    });
+    expect(wfCaseOrder.canonical.indexOf('"task_key":"B_step"')).toBeLessThan(
+      wfCaseOrder.canonical.indexOf('"task_key":"a_step"')
+    );
+    expect(canonicalizeJson({ at: new Date("2026-11-29T00:00:00.000Z") })).toBe(
+      '{"at":"2026-11-29T00:00:00.000Z"}'
+    );
 
     const taskHash = hashTaskIdentity({
       workflowId: "550E8400-E29B-41D4-A716-446655440000",

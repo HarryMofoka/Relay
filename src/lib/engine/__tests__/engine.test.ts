@@ -189,6 +189,15 @@ describe("State Machines & Reliability Invariants (DEC-002, INV-003, INV-005, IN
     expect(disposition.reasonCode).toBe("AMBIGUOUS_SIDE_EFFECT");
     expect(disposition.requiresOperatorConfirmation).toBe(true);
 
+    // Strict INV-009: even transient/rate-limit failures on NON_IDEMPOTENT_EXTERNAL never auto-retry
+    const nonIdempotentTransient = classifyFailureAndPlanRecovery({
+      category: "TRANSIENT_INFRA",
+      sideEffectClass: "NON_IDEMPOTENT_EXTERNAL",
+      attemptNumber: 1,
+    });
+    expect(nonIdempotentTransient.autoRetry).toBe(false);
+    expect(nonIdempotentTransient.requiresOperatorConfirmation).toBe(true);
+
     // Safe retry for NONE side-effect transient failure
     const safeRetry = classifyFailureAndPlanRecovery({
       category: "TRANSIENT_INFRA",
@@ -209,6 +218,42 @@ describe("Independent Verification (REQ-AI-005)", () => {
       requirements: { requiredFields: ["vendor_name"] },
     });
     expect(rejected.allAutomatedGatesPassed).toBe(false);
+
+    // Reject runner-metadata-only payloads and prototype-chain property spoofing (e.g., toString)
+    const runnerMetaOnly = runIndependentVerification({
+      output: {
+        dispatched_to: "https://hooks.example.com",
+        executed_by: "worker-1",
+        idempotency_key: "wf:t:1",
+        completed_at: "2026-11-29T00:00:00Z",
+      },
+      requirements: { requiredFields: ["toString"] },
+    });
+    expect(runnerMetaOnly.allAutomatedGatesPassed).toBe(false);
+
+    // Invalid regex rules fail closed cleanly without throwing uncaught exceptions
+    const badRegex = runIndependentVerification({
+      output: { invoice_code: "INV-100" },
+      requirements: {
+        rules: [{ field: "invoice_code", operator: "matches_regex", value: "[unterminated(" }],
+      },
+    });
+    expect(badRegex.allAutomatedGatesPassed).toBe(false);
+
+    // Unrecognized rule operators also fail closed instead of being silently skipped
+    const badOperator = runIndependentVerification({
+      output: { invoice_code: "INV-100" },
+      requirements: {
+        rules: [
+          {
+            field: "invoice_code",
+            operator: "unknown_op" as "exists",
+            value: "INV-100",
+          },
+        ],
+      },
+    });
+    expect(badOperator.allAutomatedGatesPassed).toBe(false);
 
     const passed = runIndependentVerification({
       output: { vendor_name: "Northstar Ltd", total_amount: 1450 },

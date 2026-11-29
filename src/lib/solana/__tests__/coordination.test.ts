@@ -249,15 +249,29 @@ describe("Solana Coordination Contract Invariants — Positive & Adversarial Mat
     const attacker = (await Keypair.generate()).publicKey;
     const executor = (await Keypair.generate()).publicKey;
 
-    // Zero hash rejected
+    // Zero workflow_id, zero hash, invalid lengths, and default zero executor pubkey rejected
+    await expect(sim.createWorkflow(owner, new Uint8Array(16), hashV1)).rejects.toThrow(
+      /workflow_id cannot be all zeroes/i
+    );
     await expect(sim.createWorkflow(owner, wfId1, new Uint8Array(32))).rejects.toThrow(
       /cannot be all zeroes/i
     );
+    await expect(
+      buildCreateWorkflowIx({
+        owner,
+        workflowIdBytes16: wfId1,
+        definitionHash32: new Uint8Array(16),
+      })
+    ).rejects.toThrow(/must be exactly 32 bytes/i);
 
     const wf1 = await sim.createWorkflow(owner, wfId1, hashV1);
     const wf2 = await sim.createWorkflow(owner, wfId2, hashV1);
     const wf1Pda = new PublicKey(wf1.pda);
     const wf2Pda = new PublicKey(wf2.pda);
+
+    await expect(sim.authorizeExecutor(owner, wf1Pda, PublicKey.default)).rejects.toThrow(
+      /default\/zero public key/i
+    );
 
     // Duplicate create rejected
     await expect(sim.createWorkflow(owner, wfId1, hashV1)).rejects.toThrow(/already exists/i);

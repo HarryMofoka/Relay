@@ -1,7 +1,7 @@
 # RELAY — Master Test Cases Catalog
 
 > **Document Status:** `PROPOSED` (Executable Specification Catalog — 83 Mandatory Test Cases)  
-> **Execution Notice (`CONFIRMED` Anti-Hallucination Rule):** As of `2026-11-29`, **`29` automated Vitest tests pass across `8/8` suites** (`logger.test.ts`, `envelope.test.ts`, `canonical.test.ts`, `engine.test.ts`, `orchestrator.test.ts`, `failure-analyst.test.ts`, `coordination.test.ts`, `siws.test.ts`), alongside `npm run typecheck`, `npm run lint`, and `npm run build` (`exit 0`). Only test cases directly asserted by Vitest below are marked `PASS (Unit)`; Rust `cargo test` and Solana `anchor test` against `solana-test-validator` remain `NOT EXECUTED` locally (no Rust/Anchor CLI on Windows host) and are configured in `.github/workflows/ci.yml`. Never fabricate passing results.  
+> **Execution Notice (`CONFIRMED` Anti-Hallucination Rule):** As of `2026-11-29`, **`41` automated Vitest tests pass across `11/11` suites** (`logger.test.ts`, `envelope.test.ts`, `ssrf.test.ts`, `canonical.test.ts`, `engine.test.ts`, `orchestrator.test.ts`, `failure-analyst.test.ts`, `client.test.ts`, `client-error.test.ts`, `coordination.test.ts`, `siws.test.ts`), alongside `npm run typecheck`, `npm run lint`, and `npm run build` (`exit 0`). Only test cases directly asserted by Vitest below are marked `PASS (Unit)`; Rust `cargo test` / `clippy` and Solana `anchor test` against `solana-test-validator` remain `NOT EXECUTED` locally (no Rust/Anchor CLI on Windows host) and execute in Linux CI via `.github/workflows/ci.yml`. Never fabricate passing results.  
 > **Last Updated:** 2026-11-29  
 > **Owner:** QA Engineering
 
