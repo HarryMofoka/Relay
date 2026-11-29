@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Phase 1B: Supabase PostgreSQL 17 Schema, RLS Policies & Atomic SKIP LOCKED RPCs (`2026-11-29`)
+- Provisioned dedicated Supabase PostgreSQL 17 project **`RELAY`** (`rdzowsdeznimkcyxtnmx`, `eu-west-1`).
+- Authored and applied `supabase/migrations/0001_relay_core_schema.sql`, `0002_relay_rls_and_rpcs.sql`, and `0003_relay_fk_indexes.sql`: 23 core & infrastructure tables, `workflows_ai_human_plan_approval_chk` (`DEC-002`), partial unique active-lease index (`assignments_active_task_uidx`), append-only `audit_logs` mutation guard trigger, private-schema RLS membership helpers using `(select auth.uid())`, `public.bootstrap_user_workspace`, `private.claim_next_ready_task` (`FOR UPDATE SKIP LOCKED`), and 7 built-in system capabilities.
+- Verified with Supabase `get_advisors` (`security` & `performance`, zero `ERROR`s) and generated `src/lib/supabase/database.types.ts`.
+
 ### Added — Phase 1A: Deterministic Workflow Engine Core, Verifier, SSRF Guard & AI Planner (`2026-11-29`)
 - Implemented `src/lib/engine/validator.ts` (iterative Kahn's O(V+E) cycle detector, topological stage grouping, unresolved capability checks, canonical SHA-256 manifest hashing).
 - Implemented `src/lib/engine/state-machine.ts` (authoritative Workflow & Task transition matrices, `DEC-002` AI activation prohibition, `INV-003` fencing-token guard, `INV-005` immutable completed tasks + downstream impact analyzer, `INV-009` non-idempotent ambiguous-timeout safe-pause guard, full-jitter exponential backoff).
