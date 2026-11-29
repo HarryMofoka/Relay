@@ -1,0 +1,6 @@
+# Keep local Cargo build artifacts and metadata out of the Docker build context.
+target/
+.git/
+*.md
+.env
+.env.*
