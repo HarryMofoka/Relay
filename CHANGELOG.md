@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Stage 7: Advisory AI Failure Analyst & Recovery Diagnostics (`2026-11-29`)
+- Implemented `src/lib/ai/failure-analyst.ts` (advisory-only Gemini + deterministic rule-backed failure analyzer enforcing `INV-009` on one-time external timeouts and recommending verified backup executors), `POST /api/v1/workspaces/[id]/tasks/[id]/diagnose`, and `src/lib/ai/__tests__/failure-analyst.test.ts`.
+
 ### Added — Stage 6: Real DAG Execution Orchestrator, Executor Adapters & SSE Stream (`2026-11-29`)
 - Implemented `src/lib/engine/orchestrator.ts` with pure DAG dependency unlocking (`computeUnlockedTaskIds`), verified/healthy backup executor selection (`selectCompatibleExecutor`), real SSRF-checked HTTPS webhook & Gemini/structured adapters (`dispatchTaskToAdapter`), independent verification (`REQ-AI-005`), and Solana `execution_attestations` projection recording.
 - Replaced inline simulated step loops in `/activate`, `/approvals/[id]/decision`, and `/tasks/[id]/recover` with `advanceWorkflowExecution`, so recovery retries and reassignments genuinely run fresh attempts through replacement executors while preserving completed upstream steps (`INV-005`).
