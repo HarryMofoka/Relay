@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Stage 5: Live DB Migration `0004`, Security Hardening, SIWS & Solana Tx APIs (`2026-11-29`)
+- Applied `supabase/migrations/0004_solana_and_orchestration.sql` to live Supabase PostgreSQL 17 project `RELAY` (`rdzowsdeznimkcyxtnmx`): added 9 RLS-protected tables (`user_wallets`, `wallet_auth_challenges`, `executor_signing_authorities`, `executor_signer_secrets`, `workflow_onchain_records`, `workflow_executor_permissions`, `execution_attestations`, `chain_transactions`, `chain_indexer_cursors`) + write-only `public.store_integration_credential` RPC, and regenerated `src/lib/supabase/database.types.ts`.
+- Implemented Ed25519 SIWS signature verification (`src/lib/solana/siws.ts` + `src/lib/solana/__tests__/siws.test.ts`) and `/api/v1/auth/wallet` (single-use challenge + link/unlink).
+- Implemented `PUT /api/v1/workspaces/[id]/workflows/[id]/definition` (draft versioning & re-hashing) and `POST /api/v1/workspaces/[id]/workflows/[id]/chain` (unsigned Anchor tx builder + confirmation tracking).
+- Fixed `/integrations` to persist AES-256-GCM envelopes via `store_integration_credential` and perform real timed SSRF-checked HTTPS probes; hardened Rust `backend/` JWT secret startup check and CORS origin allowlist.
+
 ### Added — Stage 4: Solana Coordination SDK, Borsh Instruction Builders & Contract Test Suite (`2026-11-29`)
 - Installed `@solana/web3.js` and implemented `src/lib/solana/coordination.ts` with canonical PDA derivation (`deriveWorkflowPda`, `deriveExecutorPermissionPda`, `deriveExecutionAttestationPda`), exact Anchor 0.31 8-byte discriminators, Borsh `TransactionInstruction` builders for all 6 instructions, off-chain → on-chain status projection, and deterministic `RelayContractSimulator`.
 - Added executable Vitest suite `src/lib/solana/__tests__/coordination.test.ts` (verifying packet sizes `< 1,232` bytes, PDA determinism, happy-path recovery reassignment, and all adversarial contract checks) plus Anchor validator integration suite `programs/relay-coordination/tests/relay-coordination.spec.ts` and Solana CI job in `.github/workflows/ci.yml`.

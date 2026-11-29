@@ -26,7 +26,7 @@ async fn main() {
     let database_url = std::env::var("DATABASE_URL")
         .expect("DATABASE_URL must be set to start relay-backend");
     let supabase_jwt_secret = std::env::var("SUPABASE_JWT_SECRET")
-        .unwrap_or_else(|_| "dev-placeholder-do-not-use-in-prod".to_string());
+        .expect("SUPABASE_JWT_SECRET must be set to start relay-backend securely");
     let port: u16 = std::env::var("PORT")
         .ok()
         .and_then(|v| v.parse().ok())

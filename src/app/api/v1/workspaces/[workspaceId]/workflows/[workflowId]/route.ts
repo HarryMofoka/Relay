@@ -23,51 +23,78 @@ export async function GET(
     return apiError(404, "WORKFLOW_NOT_FOUND", "Workflow not found.");
   }
 
-  const [tasksRes, depsRes, attemptsRes, verificationsRes, approvalsRes, eventsRes, recoveriesRes] =
-    await Promise.all([
-      supabase
-        .from("tasks")
-        .select("*")
-        .eq("workspace_id", workspaceId)
-        .eq("workflow_id", workflowId)
-        .order("created_at", { ascending: true }),
-      supabase
-        .from("dependencies")
-        .select("*")
-        .eq("workspace_id", workspaceId)
-        .eq("workflow_id", workflowId),
-      supabase
-        .from("execution_attempts")
-        .select("*")
-        .eq("workspace_id", workspaceId)
-        .eq("workflow_id", workflowId)
-        .order("attempt_number", { ascending: false }),
-      supabase
-        .from("verification_records")
-        .select("*")
-        .eq("workspace_id", workspaceId)
-        .order("verified_at", { ascending: false })
-        .limit(50),
-      supabase
-        .from("approvals")
-        .select("*")
-        .eq("workspace_id", workspaceId)
-        .eq("workflow_id", workflowId)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("workflow_events")
-        .select("*")
-        .eq("workspace_id", workspaceId)
-        .eq("workflow_id", workflowId)
-        .order("sequence_num", { ascending: false })
-        .limit(40),
-      supabase
-        .from("recovery_operations")
-        .select("*")
-        .eq("workspace_id", workspaceId)
-        .eq("workflow_id", workflowId)
-        .order("created_at", { ascending: false }),
-    ]);
+  const [
+    tasksRes,
+    depsRes,
+    attemptsRes,
+    verificationsRes,
+    approvalsRes,
+    eventsRes,
+    recoveriesRes,
+    onchainRes,
+    permissionsRes,
+    attestationsRes,
+  ] = await Promise.all([
+    supabase
+      .from("tasks")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .eq("workflow_id", workflowId)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("dependencies")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .eq("workflow_id", workflowId),
+    supabase
+      .from("execution_attempts")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .eq("workflow_id", workflowId)
+      .order("attempt_number", { ascending: false }),
+    supabase
+      .from("verification_records")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .order("verified_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("approvals")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .eq("workflow_id", workflowId)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("workflow_events")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .eq("workflow_id", workflowId)
+      .order("sequence_num", { ascending: false })
+      .limit(40),
+    supabase
+      .from("recovery_operations")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .eq("workflow_id", workflowId)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("workflow_onchain_records")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .eq("workflow_id", workflowId)
+      .maybeSingle(),
+    supabase
+      .from("workflow_executor_permissions")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .eq("workflow_id", workflowId),
+    supabase
+      .from("execution_attestations")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .eq("workflow_id", workflowId)
+      .order("recorded_at", { ascending: false }),
+  ]);
 
   const taskIds = new Set((tasksRes.data ?? []).map((t) => t.task_id));
 
@@ -80,5 +107,8 @@ export async function GET(
     approvals: approvalsRes.data ?? [],
     events: eventsRes.data ?? [],
     recoveries: recoveriesRes.data ?? [],
+    onchain: onchainRes.data ?? null,
+    permissions: permissionsRes.data ?? [],
+    attestations: attestationsRes.data ?? [],
   });
 }

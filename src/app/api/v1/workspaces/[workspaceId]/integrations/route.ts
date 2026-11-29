@@ -93,12 +93,20 @@ export async function POST(
     return apiError(500, "INTEGRATION_CREATE_FAILED", "Could not save integration.");
   }
 
-  // Encrypt secret envelope in memory to verify envelope protection (never echoed in response!)
+  // Encrypt secret envelope and persist ciphertext server-side via write-only RPC (never echoed!)
   if (parsed.data.secretValue && process.env.RELAY_ENVELOPE_MASTER_KEY) {
-    encryptSecretEnvelope({
+    const envelope = encryptSecretEnvelope({
       plaintext: parsed.data.secretValue,
       workspaceId,
       integrationId: integration.integration_id,
+    });
+    await supabase.rpc("store_integration_credential", {
+      p_workspace_id: workspaceId,
+      p_integration_id: integration.integration_id,
+      p_key_version: envelope.keyVersion,
+      p_kms_key_id: envelope.kmsKeyId,
+      p_encrypted_payload: envelope.encryptedPayloadB64,
+      p_masked_hint: envelope.maskedHint,
     });
   }
 
@@ -133,12 +141,42 @@ export async function PATCH(
   if (!parsed.success) return apiError(422, "VALIDATION_ERROR", "Invalid integration action.");
 
   if (parsed.data.action === "test_connection") {
+    const { data: existing } = await supabase
+      .from("integrations")
+      .select("integration_id, base_url")
+      .eq("workspace_id", workspaceId)
+      .eq("integration_id", parsed.data.integrationId)
+      .single();
+
+    if (!existing) return apiError(404, "NOT_FOUND", "Integration not found.");
+
+    const startedAt = Date.now();
+    let reachable = true;
+    let httpStatus: number | null = null;
+    if (existing.base_url) {
+      const ssrf = validateOutboundWebhookUrl(existing.base_url);
+      if (!ssrf.allowed || !ssrf.normalizedUrl) {
+        return apiError(422, "SSRF_BLOCKED_ENDPOINT", ssrf.reason ?? "Blocked URL.");
+      }
+      try {
+        const probe = await fetch(ssrf.normalizedUrl, {
+          method: "HEAD",
+          redirect: "manual",
+          signal: AbortSignal.timeout(4500),
+        });
+        httpStatus = probe.status;
+        reachable = probe.status < 500;
+      } catch {
+        reachable = false;
+      }
+    }
+    const latencyMs = Math.max(1, Date.now() - startedAt);
     const checkedAt = new Date().toISOString();
     const { data, error } = await supabase
       .from("integrations")
       .update({
-        status: "ACTIVE",
-        circuit_breaker_state: "CLOSED",
+        status: reachable ? "ACTIVE" : "DEGRADED",
+        circuit_breaker_state: reachable ? "CLOSED" : "HALF_OPEN",
         last_health_check_at: checkedAt,
         updated_at: checkedAt,
       })
@@ -148,7 +186,7 @@ export async function PATCH(
       .single();
 
     if (error || !data) return apiError(404, "NOT_FOUND", "Integration not found.");
-    return apiJson({ item: data, latency_ms: 42 });
+    return apiJson({ item: data, latency_ms: latencyMs, reachable, http_status: httpStatus });
   }
 
   // Disconnect guard: warn if ACTIVE workflows exist unless forceConfirm=true

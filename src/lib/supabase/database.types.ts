@@ -342,6 +342,93 @@ export type Database = {
           },
         ]
       }
+      chain_indexer_cursors: {
+        Row: {
+          cluster: string
+          last_finalized_slot: number
+          last_signature: string | null
+          program_id: string
+          updated_at: string
+        }
+        Insert: {
+          cluster?: string
+          last_finalized_slot?: number
+          last_signature?: string | null
+          program_id: string
+          updated_at?: string
+        }
+        Update: {
+          cluster?: string
+          last_finalized_slot?: number
+          last_signature?: string | null
+          program_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      chain_transactions: {
+        Row: {
+          cluster: string
+          created_at: string
+          error_code: string | null
+          instruction_name: string
+          last_valid_block_height: number | null
+          recent_blockhash: string | null
+          status: string
+          target_pda: string
+          tx_id: string
+          tx_signature: string | null
+          updated_at: string
+          workflow_id: string | null
+          workspace_id: string
+        }
+        Insert: {
+          cluster?: string
+          created_at?: string
+          error_code?: string | null
+          instruction_name: string
+          last_valid_block_height?: number | null
+          recent_blockhash?: string | null
+          status?: string
+          target_pda: string
+          tx_id?: string
+          tx_signature?: string | null
+          updated_at?: string
+          workflow_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          cluster?: string
+          created_at?: string
+          error_code?: string | null
+          instruction_name?: string
+          last_valid_block_height?: number | null
+          recent_blockhash?: string | null
+          status?: string
+          target_pda?: string
+          tx_id?: string
+          tx_signature?: string | null
+          updated_at?: string
+          workflow_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chain_transactions_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflows"
+            referencedColumns: ["workflow_id"]
+          },
+          {
+            foreignKeyName: "chain_transactions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["workspace_id"]
+          },
+        ]
+      }
       credentials_metadata: {
         Row: {
           created_at: string
@@ -557,6 +644,92 @@ export type Database = {
           },
         ]
       }
+      execution_attestations: {
+        Row: {
+          attempt_id: string | null
+          attempt_number: number
+          attestation_id: string
+          attestation_pda: string
+          commitment_status: string
+          definition_version: number
+          evidence_hash: string
+          executor_pubkey: string
+          outcome: string
+          recorded_at: string
+          result_hash: string
+          task_id: string
+          task_id_hash: string
+          tx_signature: string | null
+          workflow_id: string
+          workspace_id: string
+        }
+        Insert: {
+          attempt_id?: string | null
+          attempt_number: number
+          attestation_id?: string
+          attestation_pda: string
+          commitment_status?: string
+          definition_version: number
+          evidence_hash: string
+          executor_pubkey: string
+          outcome: string
+          recorded_at?: string
+          result_hash: string
+          task_id: string
+          task_id_hash: string
+          tx_signature?: string | null
+          workflow_id: string
+          workspace_id: string
+        }
+        Update: {
+          attempt_id?: string | null
+          attempt_number?: number
+          attestation_id?: string
+          attestation_pda?: string
+          commitment_status?: string
+          definition_version?: number
+          evidence_hash?: string
+          executor_pubkey?: string
+          outcome?: string
+          recorded_at?: string
+          result_hash?: string
+          task_id?: string
+          task_id_hash?: string
+          tx_signature?: string | null
+          workflow_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "execution_attestations_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "execution_attempts"
+            referencedColumns: ["attempt_id"]
+          },
+          {
+            foreignKeyName: "execution_attestations_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["task_id"]
+          },
+          {
+            foreignKeyName: "execution_attestations_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflows"
+            referencedColumns: ["workflow_id"]
+          },
+          {
+            foreignKeyName: "execution_attestations_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["workspace_id"]
+          },
+        ]
+      }
       execution_results: {
         Row: {
           artifact_refs: Json
@@ -605,6 +778,96 @@ export type Database = {
           },
           {
             foreignKeyName: "execution_results_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["workspace_id"]
+          },
+        ]
+      }
+      executor_signer_secrets: {
+        Row: {
+          authority_id: string
+          created_at: string
+          key_version: number
+          kms_key_ref: string
+          secret_id: string
+          workspace_id: string
+        }
+        Insert: {
+          authority_id: string
+          created_at?: string
+          key_version?: number
+          kms_key_ref: string
+          secret_id?: string
+          workspace_id: string
+        }
+        Update: {
+          authority_id?: string
+          created_at?: string
+          key_version?: number
+          kms_key_ref?: string
+          secret_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "executor_signer_secrets_authority_id_fkey"
+            columns: ["authority_id"]
+            isOneToOne: true
+            referencedRelation: "executor_signing_authorities"
+            referencedColumns: ["authority_id"]
+          },
+          {
+            foreignKeyName: "executor_signer_secrets_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["workspace_id"]
+          },
+        ]
+      }
+      executor_signing_authorities: {
+        Row: {
+          authority_id: string
+          created_at: string
+          custody_mode: string
+          executor_id: string
+          solana_pubkey: string
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          authority_id?: string
+          created_at?: string
+          custody_mode?: string
+          executor_id: string
+          solana_pubkey: string
+          status?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          authority_id?: string
+          created_at?: string
+          custody_mode?: string
+          executor_id?: string
+          solana_pubkey?: string
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "executor_signing_authorities_executor_id_fkey"
+            columns: ["executor_id"]
+            isOneToOne: true
+            referencedRelation: "executors"
+            referencedColumns: ["executor_id"]
+          },
+          {
+            foreignKeyName: "executor_signing_authorities_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -1225,6 +1488,36 @@ export type Database = {
         }
         Relationships: []
       }
+      user_wallets: {
+        Row: {
+          cluster: string
+          created_at: string
+          solana_pubkey: string
+          user_id: string
+          verified_at: string
+          wallet_id: string
+          wallet_label: string
+        }
+        Insert: {
+          cluster?: string
+          created_at?: string
+          solana_pubkey: string
+          user_id: string
+          verified_at?: string
+          wallet_id?: string
+          wallet_label?: string
+        }
+        Update: {
+          cluster?: string
+          created_at?: string
+          solana_pubkey?: string
+          user_id?: string
+          verified_at?: string
+          wallet_id?: string
+          wallet_label?: string
+        }
+        Relationships: []
+      }
       verification_records: {
         Row: {
           diagnostics: Json
@@ -1288,6 +1581,39 @@ export type Database = {
             referencedColumns: ["workspace_id"]
           },
         ]
+      }
+      wallet_auth_challenges: {
+        Row: {
+          challenge_id: string
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          message: string
+          nonce: string
+          solana_pubkey: string
+          user_id: string
+        }
+        Insert: {
+          challenge_id?: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          message: string
+          nonce: string
+          solana_pubkey: string
+          user_id: string
+        }
+        Update: {
+          challenge_id?: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          message?: string
+          nonce?: string
+          solana_pubkey?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       workflow_events: {
         Row: {
@@ -1356,6 +1682,139 @@ export type Database = {
           },
           {
             foreignKeyName: "workflow_events_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["workspace_id"]
+          },
+        ]
+      }
+      workflow_executor_permissions: {
+        Row: {
+          authorized_at: string
+          executor_id: string
+          executor_pubkey: string
+          is_active: boolean
+          last_tx_signature: string | null
+          permission_id: string
+          permission_pda: string
+          revoked_at: string | null
+          sync_status: string
+          updated_at: string
+          workflow_id: string
+          workspace_id: string
+        }
+        Insert: {
+          authorized_at?: string
+          executor_id: string
+          executor_pubkey: string
+          is_active?: boolean
+          last_tx_signature?: string | null
+          permission_id?: string
+          permission_pda: string
+          revoked_at?: string | null
+          sync_status?: string
+          updated_at?: string
+          workflow_id: string
+          workspace_id: string
+        }
+        Update: {
+          authorized_at?: string
+          executor_id?: string
+          executor_pubkey?: string
+          is_active?: boolean
+          last_tx_signature?: string | null
+          permission_id?: string
+          permission_pda?: string
+          revoked_at?: string | null
+          sync_status?: string
+          updated_at?: string
+          workflow_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_executor_permissions_executor_id_fkey"
+            columns: ["executor_id"]
+            isOneToOne: false
+            referencedRelation: "executors"
+            referencedColumns: ["executor_id"]
+          },
+          {
+            foreignKeyName: "workflow_executor_permissions_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflows"
+            referencedColumns: ["workflow_id"]
+          },
+          {
+            foreignKeyName: "workflow_executor_permissions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["workspace_id"]
+          },
+        ]
+      }
+      workflow_onchain_records: {
+        Row: {
+          cluster: string
+          created_at: string
+          definition_hash: string
+          definition_version: number
+          last_finalized_slot: number | null
+          last_tx_signature: string | null
+          onchain_pda: string
+          onchain_status: string
+          owner_pubkey: string
+          program_id: string
+          sync_status: string
+          updated_at: string
+          workflow_id: string
+          workspace_id: string
+        }
+        Insert: {
+          cluster?: string
+          created_at?: string
+          definition_hash: string
+          definition_version?: number
+          last_finalized_slot?: number | null
+          last_tx_signature?: string | null
+          onchain_pda: string
+          onchain_status?: string
+          owner_pubkey: string
+          program_id?: string
+          sync_status?: string
+          updated_at?: string
+          workflow_id: string
+          workspace_id: string
+        }
+        Update: {
+          cluster?: string
+          created_at?: string
+          definition_hash?: string
+          definition_version?: number
+          last_finalized_slot?: number | null
+          last_tx_signature?: string | null
+          onchain_pda?: string
+          onchain_status?: string
+          owner_pubkey?: string
+          program_id?: string
+          sync_status?: string
+          updated_at?: string
+          workflow_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_onchain_records_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: true
+            referencedRelation: "workflows"
+            referencedColumns: ["workflow_id"]
+          },
+          {
+            foreignKeyName: "workflow_onchain_records_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -1511,6 +1970,17 @@ export type Database = {
           p_workspace_type?: string
         }
         Returns: Json
+      }
+      store_integration_credential: {
+        Args: {
+          p_encrypted_payload: string
+          p_integration_id: string
+          p_key_version: number
+          p_kms_key_id: string
+          p_masked_hint: string
+          p_workspace_id: string
+        }
+        Returns: string
       }
     }
     Enums: {

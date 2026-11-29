@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use axum::{
     extract::{Path, State},
-    http::StatusCode,
+    http::{HeaderValue, Method, StatusCode},
     routing::{get, post},
     Json, Router,
 };
@@ -17,6 +17,16 @@ use crate::engine::{assert_workflow_transition, validate_acyclic_dag, AuthoringM
 use crate::AppState;
 
 pub fn build_router(state: Arc<AppState>) -> Router {
+    let allowed_origin = std::env::var("RELAY_WEB_ORIGIN")
+        .unwrap_or_else(|_| "http://localhost:3000".to_string());
+    let cors = CorsLayer::new()
+        .allow_origin(
+            allowed_origin
+                .parse::<HeaderValue>()
+                .unwrap_or_else(|_| HeaderValue::from_static("http://localhost:3000")),
+        )
+        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::PATCH, Method::DELETE]);
+
     Router::new()
         .route("/api/v1/health", get(health))
         .route(
@@ -32,7 +42,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             "/api/v1/workspaces/{workspace_id}/audit",
             get(list_audit_logs),
         )
-        .layer(CorsLayer::permissive())
+        .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)
 }
