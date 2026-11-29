@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Full-Screen `/notifications` Alert Inbox (`2026-11-29`)
+- Implemented edge-to-edge full-screen `/notifications` (`src/app/(app)/notifications/page.tsx`) with severity & unread filters, privacy-safe summary cards, individual mark-read and Mark All Read controls synced with `AppShell` badge counts, and direct workflow/approval deep links.
+
 ### Added — Full-Screen `/audit` Read-Only Activity Log (`2026-11-29`)
 - Implemented edge-to-edge full-screen `/audit` (`src/app/(app)/audit/page.tsx`) with category/text filters, chronological timeline, before/after state snapshot inspector (with mobile full-screen sheet), client-side JSON export, and strictly zero edit or delete controls.
 
