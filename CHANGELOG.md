@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Stage 8: Live SSE Console Updates, AI Recovery Advisor UI & Opt-In Signing Keys (`2026-11-29`)
+- Wired `src/app/(app)/workflows/[id]/page.tsx` to live SSE `/events/stream` updates, integrated the advisory AI Recovery Advisor (`POST .../diagnose`) inside the Task Inspector Recovery tab, and surfaced Verifiable Mode version/sync badges.
+- Added lightweight zero-bloat opt-in browser signing key connector (`src/lib/solana/browser-wallet.ts`) and SIWS verification flow inside `src/app/(app)/settings/page.tsx` (`/api/v1/auth/wallet`).
+
 ### Added — Stage 7: Advisory AI Failure Analyst & Recovery Diagnostics (`2026-11-29`)
 - Implemented `src/lib/ai/failure-analyst.ts` (advisory-only Gemini + deterministic rule-backed failure analyzer enforcing `INV-009` on one-time external timeouts and recommending verified backup executors), `POST /api/v1/workspaces/[id]/tasks/[id]/diagnose`, and `src/lib/ai/__tests__/failure-analyst.test.ts`.
 

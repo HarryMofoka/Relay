@@ -23,6 +23,7 @@ import {
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   UserCheck,
   X,
   XCircle,
@@ -115,6 +116,38 @@ interface RecoveryRecord {
   created_at: string;
 }
 
+interface OnchainWorkflowMeta {
+  onchain_pda: string;
+  owner_pubkey: string;
+  definition_version: number;
+  definition_hash: string;
+  onchain_status: string;
+  sync_status: string;
+  last_tx_signature: string | null;
+}
+
+interface AttestationMeta {
+  attestation_id: string;
+  task_id: string;
+  attempt_number: number;
+  attestation_pda: string;
+  outcome: string;
+  commitment_status: string;
+  recorded_at: string;
+}
+
+interface FailureDiagnosisView {
+  providerUsed: string;
+  advisoryOnly: boolean;
+  rootCauseSummary: string;
+  safeToAutoRetry: boolean;
+  requiresExternalReconciliation: boolean;
+  recommendedStrategy: "RETRY_SAME" | "REASSIGN_EXECUTOR" | "MANUAL_OVERRIDE" | "OPERATOR_ABORT";
+  recommendedBackupExecutor: { executorId: string; name: string } | null;
+  preservedCompletedCount: number;
+  requiredHumanChecks: string[];
+}
+
 interface WorkflowDetailPayload {
   workflow: WorkflowRecord;
   tasks: TaskRecord[];
@@ -124,6 +157,8 @@ interface WorkflowDetailPayload {
   approvals: ApprovalRecord[];
   events: EventRecord[];
   recoveries: RecoveryRecord[];
+  onchain?: OnchainWorkflowMeta | null;
+  attestations?: AttestationMeta[];
 }
 
 function buildTopologicalStages(tasks: TaskRecord[], dependencies: DependencyRecord[]): TaskRecord[][] {
@@ -298,6 +333,9 @@ export default function WorkflowDetailPage() {
   >("RETRY_SAME");
   const [ackSideEffect, setAckSideEffect] = useState(false);
   const [recoveryReason, setRecoveryReason] = useState("");
+  const [diagnosis, setDiagnosis] = useState<FailureDiagnosisView | null>(null);
+  const [diagnosing, setDiagnosing] = useState(false);
+  const [liveStreamConnected, setLiveStreamConnected] = useState(false);
 
   const loadWorkflow = useCallback(async () => {
     if (!activeWorkspace || !workflowId) {
@@ -344,6 +382,30 @@ export default function WorkflowDetailPage() {
     return () => clearTimeout(t);
   }, [loadWorkflow, isOnline]);
 
+  // Live SSE Event Stream Subscription (auto-refreshes workflow console on new events)
+  useEffect(() => {
+    if (!activeWorkspace || !workflowId || !isOnline || typeof EventSource === "undefined") {
+      return;
+    }
+    const es = new EventSource(
+      `/api/v1/workspaces/${activeWorkspace.workspace_id}/workflows/${workflowId}/events/stream`
+    );
+    es.addEventListener("connected", () => {
+      setLiveStreamConnected(true);
+    });
+    es.addEventListener("workflow_event", () => {
+      void loadWorkflow();
+      void refreshBadges();
+    });
+    es.onerror = () => {
+      setLiveStreamConnected(false);
+    };
+    return () => {
+      es.close();
+      setLiveStreamConnected(false);
+    };
+  }, [activeWorkspace, workflowId, isOnline, loadWorkflow, refreshBadges]);
+
   const stages = useMemo(
     () => (detail ? buildTopologicalStages(detail.tasks, detail.dependencies) : []),
     [detail]
@@ -377,6 +439,28 @@ export default function WorkflowDetailPage() {
     [detail, selectedTaskId]
   );
 
+  const handleDiagnoseFailure = async () => {
+    if (!activeWorkspace || !selectedTask || !isOnline) return;
+    setDiagnosing(true);
+    setErrorMsg("");
+    try {
+      const res = await fetch(
+        `/api/v1/workspaces/${activeWorkspace.workspace_id}/tasks/${selectedTask.task_id}/diagnose`,
+        { method: "POST" }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.message || "Could not analyze step failure.");
+      } else {
+        setDiagnosis(data.diagnosis as FailureDiagnosisView);
+      }
+    } catch {
+      setErrorMsg("Network interrupted while running failure diagnosis.");
+    } finally {
+      setDiagnosing(false);
+    }
+  };
+
   const selectedAttempts = useMemo(
     () => (detail?.attempts ?? []).filter((a) => a.task_id === selectedTaskId),
     [detail, selectedTaskId]
@@ -401,6 +485,7 @@ export default function WorkflowDetailPage() {
     setSelectedTaskId(taskId);
     setAckSideEffect(false);
     setRecoveryReason("");
+    setDiagnosis(null);
     setMobileDrawerOpen(true);
   };
 
@@ -835,7 +920,60 @@ export default function WorkflowDetailPage() {
                   protect finished work.
                 </div>
               ) : isRecoverableStatus ? (
-                <form
+                <div className="space-y-4">
+                  {/* Advisory AI Failure Diagnosis Panel */}
+                  <div className="p-4 rounded-xl border border-white/[0.12] bg-white/[0.02] space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-white inline-flex items-center gap-1.5">
+                        <Sparkles size={13} /> AI Recovery Advisor
+                      </span>
+                      <button
+                        type="button"
+                        disabled={!isOnline || diagnosing}
+                        onClick={() => void handleDiagnoseFailure()}
+                        className="liquid-glass rounded-full min-h-[34px] px-3.5 text-[11px] text-white inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                      >
+                        {diagnosing ? (
+                          <Loader2 size={12} className="animate-spin" />
+                        ) : (
+                          <Sparkles size={12} />
+                        )}
+                        {diagnosis ? "Re-analyze" : "Diagnose Failure"}
+                      </button>
+                    </div>
+
+                    {diagnosis ? (
+                      <div className="space-y-2.5 text-xs">
+                        <p className="text-white/75 leading-relaxed">
+                          {diagnosis.rootCauseSummary}
+                        </p>
+                        {diagnosis.recommendedBackupExecutor && (
+                          <div className="text-[11px] font-mono text-emerald-200">
+                            Backup Ready: {diagnosis.recommendedBackupExecutor.name}
+                          </div>
+                        )}
+                        <ul className="space-y-1 text-white/60">
+                          {diagnosis.requiredHumanChecks.map((chk, idx) => (
+                            <li key={idx}>• {chk}</li>
+                          ))}
+                        </ul>
+                        <button
+                          type="button"
+                          onClick={() => setRecoveryStrategy(diagnosis.recommendedStrategy)}
+                          className="liquid-glass rounded-full min-h-[36px] px-4 text-[11px] font-medium text-white cursor-pointer"
+                        >
+                          Select Recommended: {diagnosis.recommendedStrategy.replace(/_/g, " ")}
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-white/50">
+                        Get an advisory breakdown of root cause, safe retry eligibility, and
+                        compatible backup workers. AI never executes recovery automatically.
+                      </p>
+                    )}
+                  </div>
+
+                  <form
                   onSubmit={handleRecoverTask}
                   className="p-4 rounded-xl border border-white/[0.12] bg-white/[0.025] space-y-4"
                 >
@@ -917,6 +1055,7 @@ export default function WorkflowDetailPage() {
                     Execute Recovery
                   </button>
                 </form>
+                </div>
               ) : (
                 <div className="p-4 rounded-xl border border-white/[0.08] bg-white/[0.02] text-xs text-white/55">
                   This step does not currently require recovery. Use the Resilience Drill on the
@@ -1007,6 +1146,16 @@ export default function WorkflowDetailPage() {
               <span className="text-[11px] font-mono text-white/45">
                 {completedCount} of {totalCount} steps done ({progressPct}%)
               </span>
+              {liveStreamConnected && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 text-emerald-200">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-300" /> Live
+                </span>
+              )}
+              {detail.onchain && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full border border-white/20 bg-white/[0.05] text-white/80">
+                  Verifiable v{detail.onchain.definition_version} · {detail.onchain.sync_status}
+                </span>
+              )}
             </div>
             <h1
               className="text-lg sm:text-xl font-medium tracking-tight text-white truncate mt-1"

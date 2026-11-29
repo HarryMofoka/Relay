@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Download,
   HardDrive,
+  KeyRound,
   Loader2,
   LogOut,
   Plus,
@@ -27,6 +28,18 @@ import {
   listLocalWorkflowDrafts,
   readCachedWorkflowSummaries,
 } from "@/lib/pwa/offline-store";
+import {
+  detectInjectedSolanaProvider,
+  uint8ToBase64,
+} from "@/lib/solana/browser-wallet";
+
+interface LinkedSigningKey {
+  wallet_id: string;
+  solana_pubkey: string;
+  wallet_label: string;
+  cluster: string;
+  verified_at: string;
+}
 
 function subscribeStandalone(callback: () => void) {
   if (typeof window === "undefined" || !window.matchMedia) return () => undefined;
@@ -52,6 +65,8 @@ export default function SettingsPage() {
 
   const [newWorkspaceName, setNewWorkspaceName] = useState("");
   const [creatingWs, setCreatingWs] = useState(false);
+  const [linkedKeys, setLinkedKeys] = useState<LinkedSigningKey[]>([]);
+  const [linkingKey, setLinkingKey] = useState(false);
   const [notice, setNotice] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -62,7 +77,90 @@ export default function SettingsPage() {
     ]);
     setCachedSummaryCount(summaries.length);
     setLocalDraftCount(drafts.length);
+    if (navigator.onLine) {
+      try {
+        const wRes = await fetch("/api/v1/auth/wallet");
+        if (wRes.ok) {
+          const wData = (await wRes.json()) as { items?: LinkedSigningKey[] };
+          setLinkedKeys(wData.items ?? []);
+        }
+      } catch {
+        // Offline or transient
+      }
+    }
   }, []);
+
+  const handleLinkSigningKey = async () => {
+    if (!isOnline) return;
+    setErrorMsg("");
+    setNotice("");
+    const detected = detectInjectedSolanaProvider();
+    if (!detected) {
+      setErrorMsg(
+        "No browser signing extension (Phantom, Solflare, or Backpack) was detected on this device. Standard workflows continue working without one."
+      );
+      return;
+    }
+
+    setLinkingKey(true);
+    try {
+      const conn = await detected.provider.connect();
+      const pubkey = conn.publicKey.toBase58();
+      const chRes = await fetch("/api/v1/auth/wallet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "challenge", solanaPubkey: pubkey }),
+      });
+      const chData = (await chRes.json()) as {
+        nonce?: string;
+        message?: string;
+        message_error?: string;
+      };
+      if (!chRes.ok || !chData.nonce || !chData.message) {
+        setErrorMsg("Could not initiate ownership verification challenge.");
+        return;
+      }
+
+      const rawSig = await detected.provider.signMessage(
+        new TextEncoder().encode(chData.message),
+        "utf8"
+      );
+      const sigBytes = rawSig instanceof Uint8Array ? rawSig : rawSig.signature;
+
+      const verRes = await fetch("/api/v1/auth/wallet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "verify",
+          solanaPubkey: pubkey,
+          nonce: chData.nonce,
+          signatureBase64: uint8ToBase64(sigBytes),
+          walletLabel: detected.label,
+          cluster: "devnet",
+        }),
+      });
+      if (!verRes.ok) {
+        setErrorMsg("Ownership signature could not be verified.");
+        return;
+      }
+
+      setNotice(`Linked ${detected.label} signing key (${pubkey.slice(0, 6)}...${pubkey.slice(-4)}).`);
+      await refreshLocalCounts();
+    } catch {
+      setErrorMsg("Signing request was cancelled or interrupted.");
+    } finally {
+      setLinkingKey(false);
+    }
+  };
+
+  const handleRemoveSigningKey = async (walletId: string) => {
+    if (!isOnline) return;
+    await fetch(`/api/v1/auth/wallet?walletId=${encodeURIComponent(walletId)}`, {
+      method: "DELETE",
+    });
+    setNotice("Disconnected signing key from your profile.");
+    await refreshLocalCounts();
+  };
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -399,6 +497,66 @@ export default function SettingsPage() {
                 <Trash2 size={14} />
               )}
               Clear Local Device Data
+            </button>
+          </div>
+
+          {/* Opt-In Verifiable Signing Keys */}
+          <div className="px-5 sm:px-8 lg:px-10 py-7 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs font-medium text-white">
+                <KeyRound size={15} className="text-white/70" /> Verifiable Signing Keys (Optional)
+              </div>
+              <span className="text-[10px] font-mono uppercase tracking-[0.14em] px-2.5 py-0.5 rounded-full bg-white/[0.06] text-white/60">
+                Opt-In
+              </span>
+            </div>
+
+            <p className="text-xs text-white/55 leading-relaxed">
+              Standard RELAY workflows run with zero setup. Link an external signing key only if
+              your organization enables verifiable workflow commitments and delegated executor
+              permissions.
+            </p>
+
+            {linkedKeys.length > 0 && (
+              <div className="space-y-2">
+                {linkedKeys.map((k) => (
+                  <div
+                    key={k.wallet_id}
+                    className="p-3.5 rounded-xl border border-white/[0.1] bg-black/50 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium text-white">
+                        {k.wallet_label}{" "}
+                        <span className="text-[10px] font-mono text-white/45 uppercase">
+                          · {k.cluster}
+                        </span>
+                      </div>
+                      <div className="text-[11px] font-mono text-white/55 truncate">
+                        {k.solana_pubkey}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!isOnline}
+                      onClick={() => void handleRemoveSigningKey(k.wallet_id)}
+                      className="liquid-glass rounded-full px-3.5 py-1.5 text-[11px] text-red-200 hover:text-white cursor-pointer shrink-0"
+                    >
+                      Unlink
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={!isOnline || linkingKey}
+              onClick={() => void handleLinkSigningKey()}
+              className="liquid-glass rounded-full min-h-[44px] px-5 text-xs font-medium text-white inline-flex items-center gap-2 hover:bg-white/[0.08] disabled:opacity-40 cursor-pointer"
+              style={{ fontFamily: "'Inter', sans-serif" }}
+            >
+              {linkingKey ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />}
+              Connect Signing Key
             </button>
           </div>
         </aside>
