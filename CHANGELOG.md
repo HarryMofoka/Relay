@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Stage 3: Anchor Solana Program Instructions (`2026-11-29`)
+- Implemented all 6 approved Anchor instructions in `programs/relay-coordination/src/instructions/` (`create_workflow`, `update_workflow_definition`, `authorize_executor`, `set_executor_active`, `set_workflow_status`, `record_execution`) and `src/lib.rs` enforcing canonical PDA seeds, owner checks, retained/reactivatable executor permissions, strict status transition matrix, `definition_version` matching, and immutable per-attempt attestations.
+
 ### Added — Stage 2: Anchor Solana Program Foundation (`2026-11-29`)
 - Scaffolded `programs/relay-coordination/` Anchor Rust crate (`Anchor.toml`, `Cargo.toml`, `state.rs`, `errors.rs`, `events.rs`) defining exact approved `WorkflowAccount` (110B), `ExecutorPermission` (90B), `ExecutionAttestation` (186B), `WorkflowStatus`, `ExecutionOutcome`, canonical PDA seed constants, custom `RelayError` variants, and structured events.
 
