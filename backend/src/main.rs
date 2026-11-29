@@ -26,7 +26,14 @@ async fn main() {
     let database_url = std::env::var("DATABASE_URL")
         .expect("DATABASE_URL must be set to start relay-backend");
     let supabase_jwt_secret = std::env::var("SUPABASE_JWT_SECRET")
-        .expect("SUPABASE_JWT_SECRET must be set to start relay-backend securely");
+        .expect("SUPABASE_JWT_SECRET must be set to start relay-backend securely")
+        .trim()
+        .to_string();
+    // Fail closed at startup rather than verifying HS256 JWTs against an empty or weak secret.
+    assert!(
+        supabase_jwt_secret.len() >= 32,
+        "SUPABASE_JWT_SECRET must be at least 32 bytes to verify HS256 JWTs safely"
+    );
     let port: u16 = std::env::var("PORT")
         .ok()
         .and_then(|v| v.parse().ok())

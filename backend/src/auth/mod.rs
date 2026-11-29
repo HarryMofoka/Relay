@@ -16,6 +16,7 @@ struct SupabaseClaims {
     sub: String,
     #[allow(dead_code)]
     exp: usize,
+    role: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -75,7 +76,9 @@ impl FromRequestParts<Arc<AppState>> for AuthenticatedUser {
         })?;
 
         let mut validation = Validation::new(Algorithm::HS256);
-        validation.validate_aud = false;
+        // Enforce audience, not-before, and authenticated role so anon/non-user JWTs are rejected.
+        validation.validate_nbf = true;
+        validation.set_audience(&["authenticated"]);
 
         let token_data = decode::<SupabaseClaims>(
             token,
@@ -85,6 +88,15 @@ impl FromRequestParts<Arc<AppState>> for AuthenticatedUser {
         .map_err(|_| {
             error_response(StatusCode::UNAUTHORIZED, "INVALID_TOKEN", "Session token is invalid or expired.", false)
         })?;
+
+        if token_data.claims.role.as_deref() != Some("authenticated") {
+            return Err(error_response(
+                StatusCode::UNAUTHORIZED,
+                "INVALID_ROLE_CLAIM",
+                "Session token must carry the authenticated user role.",
+                false,
+            ));
+        }
 
         let user_id = Uuid::parse_str(&token_data.claims.sub).map_err(|_| {
             error_response(StatusCode::UNAUTHORIZED, "INVALID_SUBJECT", "Invalid user subject claim.", false)

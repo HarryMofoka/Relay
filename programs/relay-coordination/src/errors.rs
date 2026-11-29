@@ -26,4 +26,8 @@ pub enum RelayError {
     PermissionWorkflowMismatch,
     #[msg("Arithmetic overflow occurred while incrementing workflow version.")]
     ArithmeticOverflow,
+    #[msg("Workflow identifier cannot be all zeroes.")]
+    ZeroWorkflowIdNotAllowed,
+    #[msg("Executor public key cannot be the default/system zero public key.")]
+    InvalidExecutorPubkey,
 }

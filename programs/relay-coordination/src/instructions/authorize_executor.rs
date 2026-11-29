@@ -33,6 +33,11 @@ pub struct AuthorizeExecutor<'info> {
 pub fn handler(ctx: Context<AuthorizeExecutor>) -> Result<()> {
     let workflow = &ctx.accounts.workflow;
     require!(!workflow.status.is_terminal(), RelayError::WorkflowTerminal);
+    // Reject the default/all-zero SystemProgram pubkey as an executor signing authority.
+    require!(
+        ctx.accounts.executor.key() != Pubkey::default(),
+        RelayError::InvalidExecutorPubkey
+    );
 
     let now = Clock::get()?.unix_timestamp;
     let permission = &mut ctx.accounts.executor_permission;

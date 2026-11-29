@@ -26,6 +26,8 @@ pub fn handler(
     workflow_id: [u8; 16],
     definition_hash: [u8; 32],
 ) -> Result<()> {
+    // Reject all-zero identifiers and hashes so uninitialized/default buffers never anchor valid PDAs.
+    require!(workflow_id != [0u8; 16], RelayError::ZeroWorkflowIdNotAllowed);
     require!(definition_hash != [0u8; 32], RelayError::ZeroHashNotAllowed);
 
     let now = Clock::get()?.unix_timestamp;

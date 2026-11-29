@@ -142,6 +142,16 @@ function concatBytes(...chunks: Uint8Array[]): Uint8Array {
   return out;
 }
 
+/**
+ * Validates fixed-width Borsh byte arrays before serializing Solana instruction payloads
+ * so malformed inputs fail loudly instead of silently shifting Anchor field offsets.
+ */
+function assertFixedBytes(bytes: Uint8Array, expectedLength: number, fieldName: string): void {
+  if (bytes.length !== expectedLength) {
+    throw new Error(`${fieldName} must be exactly ${expectedLength} bytes (received ${bytes.length}).`);
+  }
+}
+
 // =============================================================================
 // Canonical PDA Derivations (Exact match to programs/relay-coordination)
 // =============================================================================
@@ -196,6 +206,8 @@ export async function buildCreateWorkflowIx(params: {
   definitionHash32: Uint8Array;
   programId?: PublicKey;
 }): Promise<{ instruction: TransactionInstruction; workflowPda: PublicKey; bump: number }> {
+  assertFixedBytes(params.workflowIdBytes16, 16, "workflowIdBytes16");
+  assertFixedBytes(params.definitionHash32, 32, "definitionHash32");
   const programId = params.programId ?? DEFAULT_RELAY_PROGRAM_ID;
   const [workflowPda, bump] = await deriveWorkflowPda(
     params.owner,
@@ -229,6 +241,7 @@ export function buildUpdateWorkflowDefinitionIx(params: {
   newDefinitionHash32: Uint8Array;
   programId?: PublicKey;
 }): TransactionInstruction {
+  assertFixedBytes(params.newDefinitionHash32, 32, "newDefinitionHash32");
   const programId = params.programId ?? DEFAULT_RELAY_PROGRAM_ID;
   const data = concatBytes(
     ANCHOR_DISCRIMINATORS.update_workflow_definition,
@@ -333,6 +346,9 @@ export async function buildRecordExecutionIx(params: {
   outcome: OnchainExecutionOutcome;
   programId?: PublicKey;
 }): Promise<{ instruction: TransactionInstruction; attestationPda: PublicKey; bump: number }> {
+  assertFixedBytes(params.taskIdHash32, 32, "taskIdHash32");
+  assertFixedBytes(params.resultHash32, 32, "resultHash32");
+  assertFixedBytes(params.evidenceHash32, 32, "evidenceHash32");
   const programId = params.programId ?? DEFAULT_RELAY_PROGRAM_ID;
   const [permissionPda] = await deriveExecutorPermissionPda(
     params.workflowPda,
@@ -445,6 +461,14 @@ export class RelayContractSimulator {
     definitionHash32: Uint8Array,
     nowSec = Math.floor(Date.now() / 1000)
   ): Promise<SimulatedWorkflowAccount> {
+    assertFixedBytes(workflowIdBytes16, 16, "workflowIdBytes16");
+    assertFixedBytes(definitionHash32, 32, "definitionHash32");
+    if (isAllZero(workflowIdBytes16)) {
+      throw new RelayProgramRuleError(
+        "ZeroWorkflowIdNotAllowed",
+        "workflow_id cannot be all zeroes."
+      );
+    }
     if (isAllZero(definitionHash32)) {
       throw new RelayProgramRuleError("ZeroHashNotAllowed", "definition_hash cannot be all zeroes.");
     }
@@ -497,6 +521,12 @@ export class RelayContractSimulator {
     executor: PublicKey,
     nowSec = Math.floor(Date.now() / 1000)
   ): Promise<SimulatedExecutorPermission> {
+    if (executor.equals(PublicKey.default)) {
+      throw new RelayProgramRuleError(
+        "InvalidExecutorPubkey",
+        "Executor public key cannot be the default/zero public key."
+      );
+    }
     const wf = this.workflows.get(workflowPda.toBase58());
     if (!wf) throw new RelayProgramRuleError("AccountNotInitialized", "Workflow not found.");
     if (wf.owner !== signer.toBase58()) {

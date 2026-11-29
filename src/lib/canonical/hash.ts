@@ -11,8 +11,17 @@ export const HASH_DOMAINS = {
 export type HashDomain = (typeof HASH_DOMAINS)[keyof typeof HASH_DOMAINS];
 
 /**
+ * Deterministic RFC 8785 §3.2.3 UTF-16 code-unit comparator.
+ * Never use `localeCompare()` for cryptographic preimages because locale collation
+ * varies across OS/ICU builds and diverges from Rust's `encode_utf16()` order.
+ */
+function compareCodeUnits(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
  * Deterministic RFC 8785-style canonical JSON serialization.
- * Recursively sorts object keys lexicographically, omits undefined values,
+ * Recursively sorts object keys by UTF-16 code units, omits undefined values,
  * normalizes -0 to 0, and rejects non-finite numbers so TS and Rust match bit-for-bit.
  */
 export function canonicalizeJson(value: unknown): string {
@@ -32,6 +41,13 @@ export function canonicalizeJson(value: unknown): string {
     return JSON.stringify(String(value));
   }
 
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) {
+      throw new Error("Canonical JSON does not permit invalid Date values.");
+    }
+    return JSON.stringify(value.toISOString());
+  }
+
   if (Array.isArray(value)) {
     return `[${value.map((item) => (item === undefined ? "null" : canonicalizeJson(item))).join(",")}]`;
   }
@@ -40,7 +56,7 @@ export function canonicalizeJson(value: unknown): string {
     const record = value as Record<string, unknown>;
     const keys = Object.keys(record)
       .filter((k) => record[k] !== undefined)
-      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+      .sort(compareCodeUnits);
     const entries = keys.map((k) => `${JSON.stringify(k)}:${canonicalizeJson(record[k])}`);
     return `{${entries.join(",")}}`;
   }
@@ -102,20 +118,30 @@ export function hashWorkflowDefinition(params: {
   >[];
   dependencies: Pick<DependencyDraft, "upstreamTaskKey" | "downstreamTaskKey">[];
 }): { hex: string; bytes: Uint8Array; canonical: string } {
+  // Deduplicate dependency edges so duplicate rows never perturb manifest_sha256,
+  // and sort deterministically by UTF-16 code units to match backend/src/engine/mod.rs.
+  const seenEdges = new Set<string>();
+  const uniqueDeps: { downstream_task_key: string; upstream_task_key: string }[] = [];
+  for (const d of params.dependencies) {
+    const edgeKey = `${d.upstreamTaskKey}\0${d.downstreamTaskKey}`;
+    if (seenEdges.has(edgeKey)) continue;
+    seenEdges.add(edgeKey);
+    uniqueDeps.push({
+      downstream_task_key: d.downstreamTaskKey,
+      upstream_task_key: d.upstreamTaskKey,
+    });
+  }
+  uniqueDeps.sort((a, b) => {
+    const up = compareCodeUnits(a.upstream_task_key, b.upstream_task_key);
+    return up !== 0 ? up : compareCodeUnits(a.downstream_task_key, b.downstream_task_key);
+  });
+
   const payload = {
-    dependencies: [...params.dependencies]
-      .map((d) => ({
-        downstream_task_key: d.downstreamTaskKey,
-        upstream_task_key: d.upstreamTaskKey,
-      }))
-      .sort((a, b) => {
-        const up = a.upstream_task_key.localeCompare(b.upstream_task_key);
-        return up !== 0 ? up : a.downstream_task_key.localeCompare(b.downstream_task_key);
-      }),
+    dependencies: uniqueDeps,
     name: params.name.trim(),
     objective: params.objective.trim(),
     tasks: [...params.tasks]
-      .sort((a, b) => a.taskKey.localeCompare(b.taskKey))
+      .sort((a, b) => compareCodeUnits(a.taskKey, b.taskKey))
       .map((t) => ({
         capability_slug: t.capabilitySlug,
         executor_type: t.executorType,
@@ -162,7 +188,7 @@ export function hashExecutionResult(params: {
         object_key: a.objectKey,
         sha256: a.sha256.toLowerCase(),
       }))
-      .sort((a, b) => a.object_key.localeCompare(b.object_key)),
+      .sort((a, b) => compareCodeUnits(a.object_key, b.object_key)),
     payload: params.payload,
   };
   const bytes = domainSha256Bytes(HASH_DOMAINS.RESULT, normalized);
@@ -184,7 +210,12 @@ export function hashVerificationEvidence(params: {
         outcome: g.outcome,
         verifier_type: g.verifierType,
       }))
-      .sort((a, b) => a.gate_name.localeCompare(b.gate_name)),
+      .sort((a, b) => {
+        const byName = compareCodeUnits(a.gate_name, b.gate_name);
+        if (byName !== 0) return byName;
+        const byVerifier = compareCodeUnits(a.verifier_type, b.verifier_type);
+        return byVerifier !== 0 ? byVerifier : compareCodeUnits(a.outcome, b.outcome);
+      }),
     task_id: params.taskId.trim().toLowerCase(),
     verified_outcome: params.verifiedOutcome,
   };
