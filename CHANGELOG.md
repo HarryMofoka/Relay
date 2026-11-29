@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Phase 1A: Deterministic Workflow Engine Core, Verifier, SSRF Guard & AI Planner (`2026-11-29`)
+- Implemented `src/lib/engine/validator.ts` (iterative Kahn's O(V+E) cycle detector, topological stage grouping, unresolved capability checks, canonical SHA-256 manifest hashing).
+- Implemented `src/lib/engine/state-machine.ts` (authoritative Workflow & Task transition matrices, `DEC-002` AI activation prohibition, `INV-003` fencing-token guard, `INV-005` immutable completed tasks + downstream impact analyzer, `INV-009` non-idempotent ambiguous-timeout safe-pause guard, full-jitter exponential backoff).
+- Implemented `src/lib/engine/verifier.ts` (independent schema, business rule, artifact SHA-256, and human approval checks refusing AI confidence-only self-reports), `src/lib/security/ssrf.ts` (HTTPS-only + private/metadata IP blocker), and `src/lib/ai/planner.ts` (provider-agnostic draft-only AI planner with deterministic local fallback).
+- Verified with `14` passing Vitest unit & invariant tests (`src/lib/engine/__tests__/engine.test.ts` + security suite).
+
 ### Added — Phase 0 Bootstrap: Confirmed Stack Decisions, Redacted Logger, Envelope Encryption & Vitest (`2026-11-29`)
 - Promoted approved Phase 0–2 decisions (`DEC-004`, `DEC-005`, `DEC-007`–`DEC-009`, `DEC-011`–`DEC-016`) to `CONFIRMED` in `docs/decisions/DECISIONS_LOG.md` and added formal task spec `docs/tasks/TASK-0001-phase0-to-phase2-foundation.md`.
 - Installed pinned `@supabase/supabase-js`, `@supabase/ssr`, `zod`, and `vitest` (`0` vulnerabilities) and added `.env.example` + `vitest.config.ts`.
