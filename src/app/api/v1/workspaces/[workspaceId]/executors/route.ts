@@ -63,7 +63,11 @@ export async function POST(
   if (parsed.data.endpointUrl) {
     const check = validateOutboundWebhookUrl(parsed.data.endpointUrl);
     if (!check.allowed) {
-      return apiError(422, "SSRF_BLOCKED_ENDPOINT", check.reason ?? "Endpoint URL rejected by security filter.");
+      return apiError(
+        422,
+        "SSRF_BLOCKED_ENDPOINT",
+        check.reason ?? "Endpoint URL rejected by security filter."
+      );
     }
     normalizedEndpoint = check.normalizedUrl ?? null;
   }
@@ -95,7 +99,11 @@ export async function POST(
     action: "executor.registered",
     resource_type: "executor",
     resource_id: created.executor_id,
-    new_state: { name: created.name, executor_type: created.executor_type, trust_status: "PENDING_APPROVAL" },
+    new_state: {
+      name: created.name,
+      executor_type: created.executor_type,
+      trust_status: "PENDING_APPROVAL",
+    },
   });
 
   return apiJson({ item: created }, 201);
@@ -118,18 +126,59 @@ export async function PATCH(
   const parsed = PatchExecutorSchema.safeParse(raw);
   if (!parsed.success) return apiError(422, "VALIDATION_ERROR", "Invalid trust update payload.");
 
+  const { data: existing } = await supabase
+    .from("executors")
+    .select("executor_id, trust_status")
+    .eq("workspace_id", workspaceId)
+    .eq("executor_id", parsed.data.executorId)
+    .maybeSingle();
+
+  if (!existing) return apiError(404, "EXECUTOR_NOT_FOUND", "Executor not found.");
+
+  // Once REVOKED, an executor identity cannot be silently revived back to VERIFIED
+  if (existing.trust_status === "REVOKED" && parsed.data.trustStatus === "VERIFIED") {
+    return apiError(
+      409,
+      "EXECUTOR_REVOKED_PERMANENT",
+      "Revoked workers cannot be reactivated; register a new worker identity instead."
+    );
+  }
+
+  const now = new Date().toISOString();
   const { data: updated, error } = await supabase
     .from("executors")
     .update({
       trust_status: parsed.data.trustStatus,
-      updated_at: new Date().toISOString(),
+      updated_at: now,
     })
     .eq("workspace_id", workspaceId)
     .eq("executor_id", parsed.data.executorId)
     .select("executor_id, name, trust_status, health_status")
     .single();
 
-  if (error || !updated) return apiError(404, "EXECUTOR_NOT_FOUND", "Executor not found.");
+  if (error || !updated) return apiError(500, "UPDATE_FAILED", "Could not update executor status.");
+
+  // When suspending or revoking a worker, revoke active leases and deactivate signing projections
+  if (parsed.data.trustStatus === "SUSPENDED" || parsed.data.trustStatus === "REVOKED") {
+    await Promise.all([
+      supabase
+        .from("assignments")
+        .update({
+          status: "REVOKED",
+          revoked_at: now,
+          revocation_reason: `Executor ${parsed.data.trustStatus.toLowerCase()} by admin`,
+        })
+        .eq("workspace_id", workspaceId)
+        .eq("executor_id", parsed.data.executorId)
+        .in("status", ["ACTIVE", "ACCEPTED"]),
+      supabase
+        .from("workflow_executor_permissions")
+        .update({ is_active: false, updated_at: now })
+        .eq("workspace_id", workspaceId)
+        .eq("executor_id", parsed.data.executorId)
+        .eq("is_active", true),
+    ]);
+  }
 
   await supabase.from("audit_logs").insert({
     workspace_id: workspaceId,
@@ -138,6 +187,7 @@ export async function PATCH(
     action: `executor.${parsed.data.trustStatus.toLowerCase()}`,
     resource_type: "executor",
     resource_id: updated.executor_id,
+    previous_state: { trust_status: existing.trust_status },
     new_state: { trust_status: updated.trust_status },
   });
 

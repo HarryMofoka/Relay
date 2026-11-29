@@ -13,17 +13,22 @@ export function buildSiwsChallengeMessage(params: {
   nonce: string;
   issuedAt: string;
   expiresAt: string;
+  cluster?: "devnet" | "mainnet-beta" | "localnet";
+  userId?: string;
 }): string {
-  return [
+  const lines = [
     `${params.domain} wants you to verify ownership of your Solana wallet for RELAY.`,
     "",
     `Wallet: ${params.solanaPubkey}`,
+    ...(params.cluster ? [`Cluster: ${params.cluster}`] : []),
+    ...(params.userId ? [`Account: ${params.userId}`] : []),
     `Nonce: ${params.nonce}`,
     `Issued At: ${params.issuedAt}`,
     `Expiration Time: ${params.expiresAt}`,
     "",
     "Signing this message links your public key for verifiable workflow records. No funds are moved.",
-  ].join("\n");
+  ];
+  return lines.join("\n");
 }
 
 /**
@@ -63,6 +68,10 @@ export function decodeBase64OrHexSignature(encoded: string): Uint8Array | null {
   const trimmed = encoded.trim();
   if (/^[0-9a-fA-F]{128}$/.test(trimmed)) {
     return new Uint8Array(Buffer.from(trimmed, "hex"));
+  }
+  // Strictly validate base64 alphabet and length before decoding (prevents silent char stripping)
+  if (!/^[A-Za-z0-9+/]{86}={0,2}$/.test(trimmed) && !/^[A-Za-z0-9+/]{88}$/.test(trimmed)) {
+    return null;
   }
   try {
     const buf = Buffer.from(trimmed, "base64");

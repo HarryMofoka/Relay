@@ -32,21 +32,26 @@ export async function PATCH(request: Request) {
 
   const now = new Date().toISOString();
   if (parsed.data.markAll) {
-    await supabase
+    const { error } = await supabase
       .from("notifications")
       .update({ read_at: now })
       .eq("recipient_user_id", user.id)
       .is("read_at", null);
+    if (error) return apiError(500, "DB_ERROR", "Failed marking notifications as read.");
     return apiJson({ updated: "all" });
   }
 
   if (parsed.data.notificationId) {
-    await supabase
+    const { data, error } = await supabase
       .from("notifications")
       .update({ read_at: now })
       .eq("recipient_user_id", user.id)
-      .eq("notification_id", parsed.data.notificationId);
-    return apiJson({ updated: parsed.data.notificationId });
+      .eq("notification_id", parsed.data.notificationId)
+      .select("notification_id")
+      .maybeSingle();
+    if (error) return apiError(500, "DB_ERROR", "Failed updating notification.");
+    if (!data) return apiError(404, "NOT_FOUND", "Notification not found.");
+    return apiJson({ updated: data.notification_id });
   }
 
   return apiError(422, "VALIDATION_ERROR", "Specify notificationId or markAll.");

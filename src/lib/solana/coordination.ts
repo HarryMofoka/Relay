@@ -10,9 +10,11 @@ import type { WorkflowStatus as OffchainWorkflowStatus } from "@/lib/engine/type
  * Matches `programs/relay-coordination/src/lib.rs` declare_id!.
  */
 export const DEFAULT_RELAY_PROGRAM_ID = new PublicKey(
-  process.env.NEXT_PUBLIC_RELAY_SOLANA_PROGRAM_ID ??
-    process.env.RELAY_SOLANA_PROGRAM_ID ??
+  (
+    process.env.NEXT_PUBLIC_RELAY_SOLANA_PROGRAM_ID ||
+    process.env.RELAY_SOLANA_PROGRAM_ID ||
     "Re1ayCoord111111111111111111111111111111111"
+  ).trim()
 );
 
 export const SEED_WORKFLOW = new TextEncoder().encode("workflow");

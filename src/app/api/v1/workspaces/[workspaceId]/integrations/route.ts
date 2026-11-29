@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { apiError, apiJson } from "@/lib/api/http";
 import { getAuthenticatedSession } from "@/lib/supabase/server";
-import { validateOutboundWebhookUrl } from "@/lib/security/ssrf";
+import {
+  assertPublicWebhookDestination,
+  validateOutboundWebhookUrl,
+} from "@/lib/security/ssrf";
 import { buildMaskedHint, encryptSecretEnvelope } from "@/lib/crypto/envelope";
 
 const CreateIntegrationSchema = z.object({
@@ -60,6 +63,18 @@ export async function POST(
     return apiError(422, "VALIDATION_ERROR", "Provide a provider and display name.");
   }
 
+  // Fail closed BEFORE inserting if a secret was supplied without a valid 32-byte master key
+  if (parsed.data.secretValue) {
+    const mk = process.env.RELAY_ENVELOPE_MASTER_KEY;
+    if (!mk || !/^[0-9a-fA-F]{64}$/.test(mk)) {
+      return apiError(
+        503,
+        "ENCRYPTION_KEY_NOT_CONFIGURED",
+        "Server secret encryption key is not configured. Contact your workspace administrator."
+      );
+    }
+  }
+
   let normalizedUrl: string | null = null;
   if (parsed.data.baseUrl) {
     const ssrf = validateOutboundWebhookUrl(parsed.data.baseUrl);
@@ -93,14 +108,14 @@ export async function POST(
     return apiError(500, "INTEGRATION_CREATE_FAILED", "Could not save integration.");
   }
 
-  // Encrypt secret envelope and persist ciphertext server-side via write-only RPC (never echoed!)
-  if (parsed.data.secretValue && process.env.RELAY_ENVELOPE_MASTER_KEY) {
+  // Encrypt secret envelope and persist ciphertext server-side via write-only RPC (INV-008)
+  if (parsed.data.secretValue) {
     const envelope = encryptSecretEnvelope({
       plaintext: parsed.data.secretValue,
       workspaceId,
       integrationId: integration.integration_id,
     });
-    await supabase.rpc("store_integration_credential", {
+    const { error: credErr } = await supabase.rpc("store_integration_credential", {
       p_workspace_id: workspaceId,
       p_integration_id: integration.integration_id,
       p_key_version: envelope.keyVersion,
@@ -108,6 +123,18 @@ export async function POST(
       p_encrypted_payload: envelope.encryptedPayloadB64,
       p_masked_hint: envelope.maskedHint,
     });
+    if (credErr) {
+      // Mark orphaned integration DISCONNECTED so callers never rely on an unvaulted key
+      await supabase
+        .from("integrations")
+        .update({ status: "DISCONNECTED", masked_hint: "failed" })
+        .eq("integration_id", integration.integration_id);
+      return apiError(
+        500,
+        "CREDENTIAL_VAULT_FAILED",
+        "Could not persist encrypted credentials; integration was not activated."
+      );
+    }
   }
 
   await supabase.from("audit_logs").insert({
@@ -117,7 +144,11 @@ export async function POST(
     action: "integration.connected",
     resource_type: "integration",
     resource_id: integration.integration_id,
-    new_state: { display_name: integration.display_name, provider_key: integration.provider_key, masked_hint: hint },
+    new_state: {
+      display_name: integration.display_name,
+      provider_key: integration.provider_key,
+      masked_hint: hint,
+    },
   });
 
   return apiJson({ item: integration }, 201);
@@ -152,9 +183,9 @@ export async function PATCH(
 
     const startedAt = Date.now();
     let reachable = true;
-    let httpStatus: number | null = null;
     if (existing.base_url) {
-      const ssrf = validateOutboundWebhookUrl(existing.base_url);
+      // Run DNS-resolving SSRF guard before probing (THR-INFRA-008)
+      const ssrf = await assertPublicWebhookDestination(existing.base_url);
       if (!ssrf.allowed || !ssrf.normalizedUrl) {
         return apiError(422, "SSRF_BLOCKED_ENDPOINT", ssrf.reason ?? "Blocked URL.");
       }
@@ -164,8 +195,7 @@ export async function PATCH(
           redirect: "manual",
           signal: AbortSignal.timeout(4500),
         });
-        httpStatus = probe.status;
-        reachable = probe.status < 500;
+        reachable = probe.status >= 200 && probe.status < 500;
       } catch {
         reachable = false;
       }
@@ -186,10 +216,10 @@ export async function PATCH(
       .single();
 
     if (error || !data) return apiError(404, "NOT_FOUND", "Integration not found.");
-    return apiJson({ item: data, latency_ms: latencyMs, reachable, http_status: httpStatus });
+    return apiJson({ item: data, latency_ms: latencyMs, reachable });
   }
 
-  // Disconnect guard: warn if ACTIVE workflows exist unless forceConfirm=true
+  // Disconnect guard: warn if ACTIVE/RECOVERING workflows exist unless forceConfirm=true
   const { count: activeCount } = await supabase
     .from("workflows")
     .select("*", { count: "exact", head: true })
@@ -205,11 +235,30 @@ export async function PATCH(
     );
   }
 
-  await supabase
+  const now = new Date().toISOString();
+  const { data: disconnected, error: discErr } = await supabase
     .from("integrations")
-    .update({ status: "DISCONNECTED", masked_hint: "revoked", updated_at: new Date().toISOString() })
+    .update({ status: "DISCONNECTED", masked_hint: "revoked", updated_at: now })
     .eq("workspace_id", workspaceId)
-    .eq("integration_id", parsed.data.integrationId);
+    .eq("integration_id", parsed.data.integrationId)
+    .select("integration_id")
+    .maybeSingle();
+
+  if (discErr) return apiError(500, "DISCONNECT_FAILED", "Could not disconnect integration.");
+  if (!disconnected) return apiError(404, "NOT_FOUND", "Integration not found.");
+
+  // Revoke stored ciphertext rows in credentials_metadata as well (added in migration 0005)
+  try {
+    await (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<unknown>)(
+      "revoke_integration_credentials",
+      {
+        p_workspace_id: workspaceId,
+        p_integration_id: parsed.data.integrationId,
+      }
+    );
+  } catch {
+    // Non-fatal prior to migration 0005 rollout
+  }
 
   await supabase.from("audit_logs").insert({
     workspace_id: workspaceId,
