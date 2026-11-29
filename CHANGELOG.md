@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Submission Media Assets: 14 HD UI Screenshots & Narrated Product Demo Video (`2026-11-29`)
+- Captured 14 crisp HD UI screenshots in `screenshots/` (`01-landing-hero.png` through `13-offline-pwa-fallback.png` at `1920x1080`, plus `14-mobile-pwa-demo.png` at `390x844` mobile PWA viewport) covering the landing hero, fluid diagrams, live recovery reroute, safety architecture, split auth flows, live execution failure + AI Recovery Advisor, recovered completion, Workflow Studio with custom Liquid-Glass `RangeSlider`s, Human Approvals, Team & AI Agent Governance, Read-Only Activity & Verifiable Proofs, and Honest Offline PWA fallback.
+- Produced and visually verified the narrated 1080p pitch & walkthrough video at project root [`relay-demo.mp4`](./relay-demo.mp4) (`00:02:43.90` / `163.90s`, `1920x1080` 30fps H.264 `yuv420p` + `44.1kHz` stereo AAC broadcast-normalized narration & subtle ambient bed, `28.63 MB`).
+
 ### Added — Public Interactive Product Tour `/demo` (`2026-11-29`)
 - Added public full-screen interactive sandbox tour `/demo` (`src/app/demo/page.tsx`) showcasing RELAY's 5-step failure-aware execution console + AI Recovery Advisor, custom-made Liquid-Glass `RangeSlider` studio controls, Human Approvals workspace, Team & AI Agent governance, and Read-Only Activity & Verifiable Proof timeline without exposing or bypassing Supabase authentication on protected workspace routes.
 
