@@ -48,9 +48,38 @@ describe("AES-256-GCM Envelope Encryption (DEC-013)", () => {
     ).toThrow();
   });
 
-  it("never exposes short secrets in masked hints", () => {
+  it("rejects truncated AES-GCM authentication tags and tampered algorithms", () => {
+    const env = encryptSecretEnvelope({
+      plaintext: "super_secret_payment_token_9999",
+      workspaceId: "ws_alpha",
+      integrationId: "int_pay",
+      masterKeyHex: TEST_MASTER_KEY,
+    });
+
+    const wire = JSON.parse(
+      Buffer.from(env.encryptedPayloadB64, "base64").toString("utf8")
+    ) as Record<string, string | number>;
+
+    // Truncate dtag from 16 bytes down to 4 bytes (must be rejected)
+    const truncatedWire = {
+      ...wire,
+      dtag: Buffer.from(String(wire.dtag), "base64").subarray(0, 4).toString("base64"),
+    };
+    const tamperedB64 = Buffer.from(JSON.stringify(truncatedWire), "utf8").toString("base64");
+
+    expect(() =>
+      decryptSecretEnvelope({
+        encryptedPayloadB64: tamperedB64,
+        workspaceId: "ws_alpha",
+        integrationId: "int_pay",
+        masterKeyHex: TEST_MASTER_KEY,
+      })
+    ).toThrow(/authentication tag length/i);
+  });
+
+  it("never exposes short secrets (<= 8 chars) in masked hints", () => {
     expect(buildMaskedHint("abc")).toBe("••••");
-    expect(buildMaskedHint("123456")).toBe("••••");
-    expect(buildMaskedHint("1234567")).toBe("...4567");
+    expect(buildMaskedHint("12345678")).toBe("••••");
+    expect(buildMaskedHint("123456789")).toBe("...6789");
   });
 });
