@@ -247,17 +247,13 @@ export async function PATCH(
   if (discErr) return apiError(500, "DISCONNECT_FAILED", "Could not disconnect integration.");
   if (!disconnected) return apiError(404, "NOT_FOUND", "Integration not found.");
 
-  // Revoke stored ciphertext rows in credentials_metadata as well (added in migration 0005)
-  try {
-    await (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<unknown>)(
-      "revoke_integration_credentials",
-      {
-        p_workspace_id: workspaceId,
-        p_integration_id: parsed.data.integrationId,
-      }
-    );
-  } catch {
-    // Non-fatal prior to migration 0005 rollout
+  // Revoke stored ciphertext rows in credentials_metadata via SECURITY DEFINER RPC
+  const { error: revokeCredErr } = await supabase.rpc("revoke_integration_credentials", {
+    p_workspace_id: workspaceId,
+    p_integration_id: parsed.data.integrationId,
+  });
+  if (revokeCredErr) {
+    return apiError(500, "CREDENTIAL_REVOKE_FAILED", "Disconnected integration, but failed revoking stored credential.");
   }
 
   await supabase.from("audit_logs").insert({

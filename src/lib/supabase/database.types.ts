@@ -62,6 +62,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "agent_reg_ws_exec_fk"
+            columns: ["workspace_id", "executor_id"]
+            isOneToOne: false
+            referencedRelation: "executors"
+            referencedColumns: ["workspace_id", "executor_id"]
+          },
+          {
             foreignKeyName: "agent_registrations_executor_id_fkey"
             columns: ["executor_id"]
             isOneToOne: true
@@ -158,6 +165,20 @@ export type Database = {
             referencedRelation: "workspaces"
             referencedColumns: ["workspace_id"]
           },
+          {
+            foreignKeyName: "approvals_ws_task_fk"
+            columns: ["workspace_id", "task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["workspace_id", "task_id"]
+          },
+          {
+            foreignKeyName: "approvals_ws_wf_fk"
+            columns: ["workspace_id", "workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflows"
+            referencedColumns: ["workspace_id", "workflow_id"]
+          },
         ]
       }
       assignments: {
@@ -224,6 +245,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "workspaces"
             referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "assignments_ws_exec_fk"
+            columns: ["workspace_id", "executor_id"]
+            isOneToOne: false
+            referencedRelation: "executors"
+            referencedColumns: ["workspace_id", "executor_id"]
+          },
+          {
+            foreignKeyName: "assignments_ws_task_fk"
+            columns: ["workspace_id", "task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["workspace_id", "task_id"]
           },
         ]
       }
@@ -549,6 +584,27 @@ export type Database = {
             referencedRelation: "workspaces"
             referencedColumns: ["workspace_id"]
           },
+          {
+            foreignKeyName: "deps_ws_down_fk"
+            columns: ["workspace_id", "downstream_task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["workspace_id", "task_id"]
+          },
+          {
+            foreignKeyName: "deps_ws_up_fk"
+            columns: ["workspace_id", "upstream_task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["workspace_id", "task_id"]
+          },
+          {
+            foreignKeyName: "deps_ws_wf_fk"
+            columns: ["workspace_id", "workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflows"
+            referencedColumns: ["workspace_id", "workflow_id"]
+          },
         ]
       }
       execution_attempts: {
@@ -607,6 +663,20 @@ export type Database = {
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "attempts_ws_task_fk"
+            columns: ["workspace_id", "task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["workspace_id", "task_id"]
+          },
+          {
+            foreignKeyName: "attempts_ws_wf_fk"
+            columns: ["workspace_id", "workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflows"
+            referencedColumns: ["workspace_id", "workflow_id"]
+          },
           {
             foreignKeyName: "execution_attempts_assignment_id_fkey"
             columns: ["assignment_id"]
@@ -701,6 +771,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "exec_attest_ws_task_fk"
+            columns: ["workspace_id", "task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["workspace_id", "task_id"]
+          },
+          {
+            foreignKeyName: "exec_attest_ws_wf_fk"
+            columns: ["workspace_id", "workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflows"
+            referencedColumns: ["workspace_id", "workflow_id"]
+          },
+          {
             foreignKeyName: "execution_attestations_attempt_id_fkey"
             columns: ["attempt_id"]
             isOneToOne: false
@@ -783,6 +867,13 @@ export type Database = {
             referencedRelation: "workspaces"
             referencedColumns: ["workspace_id"]
           },
+          {
+            foreignKeyName: "results_ws_task_fk"
+            columns: ["workspace_id", "task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["workspace_id", "task_id"]
+          },
         ]
       }
       executor_signer_secrets: {
@@ -859,6 +950,13 @@ export type Database = {
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "exec_sign_auth_ws_exec_fk"
+            columns: ["workspace_id", "executor_id"]
+            isOneToOne: false
+            referencedRelation: "executors"
+            referencedColumns: ["workspace_id", "executor_id"]
+          },
           {
             foreignKeyName: "executor_signing_authorities_executor_id_fkey"
             columns: ["executor_id"]
@@ -1453,6 +1551,13 @@ export type Database = {
             referencedRelation: "workspaces"
             referencedColumns: ["workspace_id"]
           },
+          {
+            foreignKeyName: "tasks_ws_wf_fk"
+            columns: ["workspace_id", "workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflows"
+            referencedColumns: ["workspace_id", "workflow_id"]
+          },
         ]
       }
       user_profiles: {
@@ -1580,6 +1685,13 @@ export type Database = {
             referencedRelation: "workspaces"
             referencedColumns: ["workspace_id"]
           },
+          {
+            foreignKeyName: "verifications_ws_task_fk"
+            columns: ["workspace_id", "task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["workspace_id", "task_id"]
+          },
         ]
       }
       wallet_auth_challenges: {
@@ -1660,6 +1772,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "events_ws_wf_fk"
+            columns: ["workspace_id", "workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflows"
+            referencedColumns: ["workspace_id", "workflow_id"]
+          },
+          {
             foreignKeyName: "workflow_events_attempt_id_fkey"
             columns: ["attempt_id"]
             isOneToOne: false
@@ -1734,6 +1853,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "wf_exec_perms_ws_exec_fk"
+            columns: ["workspace_id", "executor_id"]
+            isOneToOne: false
+            referencedRelation: "executors"
+            referencedColumns: ["workspace_id", "executor_id"]
+          },
+          {
+            foreignKeyName: "wf_exec_perms_ws_wf_fk"
+            columns: ["workspace_id", "workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflows"
+            referencedColumns: ["workspace_id", "workflow_id"]
+          },
+          {
             foreignKeyName: "workflow_executor_permissions_executor_id_fkey"
             columns: ["executor_id"]
             isOneToOne: false
@@ -1806,6 +1939,13 @@ export type Database = {
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "wf_onchain_ws_wf_fk"
+            columns: ["workspace_id", "workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflows"
+            referencedColumns: ["workspace_id", "workflow_id"]
+          },
           {
             foreignKeyName: "workflow_onchain_records_workflow_id_fkey"
             columns: ["workflow_id"]
@@ -1970,6 +2110,10 @@ export type Database = {
           p_workspace_type?: string
         }
         Returns: Json
+      }
+      revoke_integration_credentials: {
+        Args: { p_integration_id: string; p_workspace_id: string }
+        Returns: number
       }
       store_integration_credential: {
         Args: {
