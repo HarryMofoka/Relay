@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Stage 4: Solana Coordination SDK, Borsh Instruction Builders & Contract Test Suite (`2026-11-29`)
+- Installed `@solana/web3.js` and implemented `src/lib/solana/coordination.ts` with canonical PDA derivation (`deriveWorkflowPda`, `deriveExecutorPermissionPda`, `deriveExecutionAttestationPda`), exact Anchor 0.31 8-byte discriminators, Borsh `TransactionInstruction` builders for all 6 instructions, off-chain → on-chain status projection, and deterministic `RelayContractSimulator`.
+- Added executable Vitest suite `src/lib/solana/__tests__/coordination.test.ts` (verifying packet sizes `< 1,232` bytes, PDA determinism, happy-path recovery reassignment, and all adversarial contract checks) plus Anchor validator integration suite `programs/relay-coordination/tests/relay-coordination.spec.ts` and Solana CI job in `.github/workflows/ci.yml`.
+
 ### Added — Stage 3: Anchor Solana Program Instructions (`2026-11-29`)
 - Implemented all 6 approved Anchor instructions in `programs/relay-coordination/src/instructions/` (`create_workflow`, `update_workflow_definition`, `authorize_executor`, `set_executor_active`, `set_workflow_status`, `record_execution`) and `src/lib.rs` enforcing canonical PDA seeds, owner checks, retained/reactivatable executor permissions, strict status transition matrix, `definition_version` matching, and immutable per-attempt attestations.
 
