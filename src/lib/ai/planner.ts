@@ -1,5 +1,33 @@
+import { z } from "zod";
 import type { DependencyDraft, TaskDraft, ValidationReport } from "@/lib/engine/types";
 import { validateWorkflowDefinition } from "@/lib/engine/validator";
+
+const LlmPlanSchema = z.object({
+  name: z.string().trim().min(2).max(160),
+  tasks: z
+    .array(
+      z.object({
+        taskKey: z.string().trim().min(1).max(80),
+        title: z.string().trim().min(2).max(160),
+        description: z.string().max(1000).optional(),
+        capabilitySlug: z.string().trim().min(2).max(120),
+        executorType: z.enum(["HUMAN", "AI_AGENT", "APP_SERVICE"]),
+        sideEffectClass: z.enum(["NONE", "IDEMPOTENT_EXTERNAL", "NON_IDEMPOTENT_EXTERNAL"]),
+        maxAttempts: z.number().int().min(1).max(10).optional(),
+        leaseDurationSec: z.number().int().min(5).max(86400).optional(),
+      })
+    )
+    .min(1)
+    .max(25),
+  dependencies: z
+    .array(
+      z.object({
+        upstreamTaskKey: z.string().trim().min(1).max(80),
+        downstreamTaskKey: z.string().trim().min(1).max(80),
+      })
+    )
+    .default([]),
+});
 
 export interface PlannedWorkflowProposal {
   providerUsed: "gemini" | "openai" | "anthropic" | "local_deterministic";
@@ -251,18 +279,20 @@ export async function generateWorkflowPlan(params: {
   if (process.env.GEMINI_API_KEY && trimmedObjective.length >= 18) {
     try {
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-          process.env.GEMINI_API_KEY
-        )}`,
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            // Keep provider key in header rather than URL query string (THR-AUTH-004)
+            "x-goog-api-key": process.env.GEMINI_API_KEY,
+          },
           body: JSON.stringify({
             contents: [
               {
                 parts: [
                   {
-                    text: `Return ONLY valid JSON with shape {"name": string, "tasks": [{"taskKey": string, "title": string, "description": string, "capabilitySlug": string, "executorType": "AI_AGENT"|"HUMAN"|"APP_SERVICE", "sideEffectClass": "NONE"|"IDEMPOTENT_EXTERNAL"|"NON_IDEMPOTENT_EXTERNAL"}], "dependencies": [{"upstreamTaskKey": string, "downstreamTaskKey": string}]}. Keep 3-5 clean acyclic steps. Include a HUMAN approval step before any NON_IDEMPOTENT_EXTERNAL task. Objective: ${trimmedObjective}`,
+                    text: `Return ONLY valid JSON with shape {"name": string, "tasks": [{"taskKey": string, "title": string, "description": string, "capabilitySlug": string, "executorType": "AI_AGENT"|"HUMAN"|"APP_SERVICE", "sideEffectClass": "NONE"|"IDEMPOTENT_EXTERNAL"|"NON_IDEMPOTENT_EXTERNAL"}], "dependencies": [{"upstreamTaskKey": string, "downstreamTaskKey": string}]}. Keep 3-5 clean acyclic steps. ${requireHuman ? "Include a HUMAN approval step before any NON_IDEMPOTENT_EXTERNAL task." : ""} Objective: ${trimmedObjective.slice(0, 600)}`,
                   },
                 ],
               },
@@ -279,30 +309,33 @@ export async function generateWorkflowPlan(params: {
         };
         const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
         if (rawText) {
-          const parsed = JSON.parse(rawText) as {
-            name?: string;
-            tasks?: TaskDraft[];
-            dependencies?: DependencyDraft[];
-          };
-          if (parsed.name && Array.isArray(parsed.tasks) && parsed.tasks.length > 0) {
-            const deps = Array.isArray(parsed.dependencies) ? parsed.dependencies : [];
-            const validation = validateWorkflowDefinition({
-              name: parsed.name,
-              objective: trimmedObjective,
-              tasks: parsed.tasks,
-              dependencies: deps,
-            });
-            if (validation.valid) {
-              return {
-                providerUsed: "gemini",
-                planStatus: "PROPOSAL_READY",
-                suggestedName: parsed.name,
-                clarifyingQuestions: [],
+          const parsedResult = LlmPlanSchema.safeParse(JSON.parse(rawText));
+          if (parsedResult.success) {
+            const parsed = parsedResult.data;
+            // Enforce human approval step presence if requested and plan has one-time external actions
+            const hasOneTime = parsed.tasks.some(
+              (t) => t.sideEffectClass === "NON_IDEMPOTENT_EXTERNAL"
+            );
+            const hasHuman = parsed.tasks.some((t) => t.executorType === "HUMAN");
+            if (!requireHuman || !hasOneTime || hasHuman) {
+              const validation = validateWorkflowDefinition({
+                name: parsed.name,
+                objective: trimmedObjective,
                 tasks: parsed.tasks,
-                dependencies: deps,
-                validation,
-                canAutoActivate: false,
-              };
+                dependencies: parsed.dependencies,
+              });
+              if (validation.valid) {
+                return {
+                  providerUsed: "gemini",
+                  planStatus: "PROPOSAL_READY",
+                  suggestedName: parsed.name,
+                  clarifyingQuestions: [],
+                  tasks: parsed.tasks,
+                  dependencies: parsed.dependencies,
+                  validation,
+                  canAutoActivate: false,
+                };
+              }
             }
           }
         }

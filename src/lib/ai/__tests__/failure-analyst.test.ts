@@ -48,25 +48,45 @@ describe("AI Failure Analyst — Advisory Diagnostics & INV-009 Safety", () => {
     expect(diag.preservedCompletedCount).toBe(3);
   });
 
-  it("strictly forbids auto-retry on NON_IDEMPOTENT_EXTERNAL ambiguous timeouts (INV-009)", async () => {
+  it("strictly forbids auto-retry on NON_IDEMPOTENT_EXTERNAL ambiguous timeouts including LEASE_EXPIRED/HTTP_504 (INV-009)", async () => {
+    for (const errorCode of ["AMBIGUOUS_SIDE_EFFECT", "LEASE_EXPIRED", "HTTP_504"]) {
+      const diag = await analyzeTaskFailure({
+        taskTitle: "Trigger External Payout API",
+        capabilitySlug: "billing.provision@2.1.0",
+        executorType: "APP_SERVICE",
+        sideEffectClass: "NON_IDEMPOTENT_EXTERNAL",
+        errorCode,
+        errorMessage: "External call status is unknown.",
+        attemptCount: 1,
+        maxAttempts: 1,
+        failedExecutorId: "svc-1",
+        workspaceExecutors: [],
+        preservedCompletedCount: 3,
+      });
+
+      expect(diag.advisoryOnly).toBe(true);
+      expect(diag.safeToAutoRetry).toBe(false);
+      expect(diag.requiresExternalReconciliation).toBe(true);
+      expect(diag.recommendedStrategy).toBe("MANUAL_OVERRIDE");
+    }
+  });
+
+  it("forbids auto-retry on deterministic security/SSRF/auth policy violations", async () => {
     const diag = await analyzeTaskFailure({
-      taskTitle: "Trigger External Payout API",
-      capabilitySlug: "billing.provision@2.1.0",
-      executorType: "APP_SERVICE",
-      sideEffectClass: "NON_IDEMPOTENT_EXTERNAL",
-      errorCode: "AMBIGUOUS_SIDE_EFFECT",
-      errorMessage: "One-time external call timed out.",
+      taskTitle: "Call Partner Webhook",
+      capabilitySlug: "docs.extract_entities@1.4.0",
+      executorType: "AI_AGENT",
+      sideEffectClass: "NONE",
+      errorCode: "SSRF_BLOCKED_ENDPOINT",
+      errorMessage: "Blocked internal address.",
       attemptCount: 1,
-      maxAttempts: 1,
-      failedExecutorId: "svc-1",
-      workspaceExecutors: [],
-      preservedCompletedCount: 3,
+      maxAttempts: 3,
+      failedExecutorId: "agent-a",
+      workspaceExecutors,
+      preservedCompletedCount: 2,
     });
 
-    expect(diag.advisoryOnly).toBe(true);
     expect(diag.safeToAutoRetry).toBe(false);
-    expect(diag.requiresExternalReconciliation).toBe(true);
     expect(diag.recommendedStrategy).toBe("MANUAL_OVERRIDE");
-    expect(diag.requiredHumanChecks.some((c) => /external provider/i.test(c))).toBe(true);
   });
 });

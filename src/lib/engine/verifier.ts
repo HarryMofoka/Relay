@@ -15,9 +15,32 @@ export interface VerificationSummary {
   payloadSha256: string;
 }
 
+/**
+ * Keys that represent executor self-reports or runner transport envelopes rather than
+ * substantive task outputs. They can NEVER satisfy Gate 1 on their own (REQ-AI-005).
+ */
+const NON_SUBSTANTIVE_OUTPUT_KEYS = new Set([
+  "ai_confidence",
+  "confidence",
+  "self_report",
+  "status",
+  "dispatched_to",
+  "executed_by",
+  "idempotency_key",
+  "completed_at",
+  "capability",
+]);
+
+const MAX_REGEX_PATTERN_LENGTH = 128;
+
 function getFieldByPath(obj: Record<string, unknown>, path: string): unknown {
   return path.split(".").reduce<unknown>((acc, segment) => {
-    if (acc && typeof acc === "object" && segment in (acc as Record<string, unknown>)) {
+    // Use own-property lookup only to prevent prototype-chain lookups (e.g., `toString`, `__proto__`)
+    if (
+      acc &&
+      typeof acc === "object" &&
+      Object.prototype.hasOwnProperty.call(acc, segment)
+    ) {
       return (acc as Record<string, unknown>)[segment];
     }
     return undefined;
@@ -26,9 +49,9 @@ function getFieldByPath(obj: Record<string, unknown>, path: string): unknown {
 
 /**
  * Independent Verification Service (REQ-AI-005 & AI_ORCHESTRATION.md).
- * Strictly ignores executor self-report flags or `ai_confidence` scores as proof;
- * validates required structured fields, deterministic business rules, artifact hashes,
- * and flags mandatory human approval checkpoints.
+ * Strictly ignores executor self-report flags, runner transport metadata, or `ai_confidence`
+ * scores as proof; validates required structured fields, deterministic business rules,
+ * artifact SHA-256 hashes, and flags mandatory human approval checkpoints.
  */
 export function runIndependentVerification(params: {
   output: Record<string, unknown> | null | undefined;
@@ -48,11 +71,11 @@ export function runIndependentVerification(params: {
   if (!params.output || typeof params.output !== "object" || Array.isArray(params.output)) {
     schemaErrors.push("Submitted output must be a non-null JSON object.");
   } else {
-    // Explicitly refuse outputs that only supply self-reported confidence with no substantive fields
-    const nonMetaKeys = Object.keys(safeOutput).filter(
-      (k) => !["ai_confidence", "confidence", "self_report", "status"].includes(k)
+    // Explicitly refuse outputs that only supply self-reported confidence or runner metadata
+    const substantiveKeys = Object.keys(safeOutput).filter(
+      (k) => !NON_SUBSTANTIVE_OUTPUT_KEYS.has(k)
     );
-    if (nonMetaKeys.length === 0) {
+    if (substantiveKeys.length === 0) {
       schemaErrors.push(
         "Executor self-report or AI confidence score alone is never accepted as verification proof."
       );
@@ -95,7 +118,9 @@ export function runIndependentVerification(params: {
         break;
       case "equals":
         if (val !== rule.value) {
-          ruleErrors.push(`Field "${rule.field}" expected "${String(rule.value)}" but got "${String(val)}".`);
+          ruleErrors.push(
+            `Field "${rule.field}" expected "${String(rule.value)}" but got "${String(val)}".`
+          );
         }
         break;
       case "min":
@@ -108,15 +133,25 @@ export function runIndependentVerification(params: {
           ruleErrors.push(`Field "${rule.field}" must be <= ${rule.value}.`);
         }
         break;
-      case "matches_regex":
+      case "matches_regex": {
         if (
           typeof val !== "string" ||
           typeof rule.value !== "string" ||
-          !new RegExp(rule.value).test(val)
+          rule.value.length > MAX_REGEX_PATTERN_LENGTH
         ) {
           ruleErrors.push(`Field "${rule.field}" failed pattern check.`);
+          break;
+        }
+        try {
+          const rx = new RegExp(rule.value);
+          if (!rx.test(val)) {
+            ruleErrors.push(`Field "${rule.field}" failed pattern check.`);
+          }
+        } catch {
+          ruleErrors.push(`Rule pattern for "${rule.field}" is not a valid regular expression.`);
         }
         break;
+      }
     }
   }
 

@@ -208,15 +208,16 @@ export function classifyFailureAndPlanRecovery(params: {
     };
   }
 
-  // INV-009: Ambiguous timeout on NON_IDEMPOTENT_EXTERNAL MUST halt safely
-  if (
-    params.category === "AMBIGUOUS_TIMEOUT" &&
-    params.sideEffectClass === "NON_IDEMPOTENT_EXTERNAL"
-  ) {
+  // INV-009: NEVER auto-retry NON_IDEMPOTENT_EXTERNAL tasks on ambiguous/transient/rate-limit
+  // failures (aligns with WORKFLOW_ENGINE.md Section 8.1 and Rust backend engine).
+  if (params.sideEffectClass === "NON_IDEMPOTENT_EXTERNAL") {
     return {
       nextTaskStatus: "PERMANENT_FAILURE",
       autoRetry: false,
-      reasonCode: "AMBIGUOUS_SIDE_EFFECT",
+      reasonCode:
+        params.category === "AMBIGUOUS_TIMEOUT"
+          ? "AMBIGUOUS_SIDE_EFFECT"
+          : `NON_IDEMPOTENT_${params.category}`,
       backoffMs: null,
       requiresOperatorConfirmation: true,
     };

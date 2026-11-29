@@ -6,6 +6,7 @@ import {
   type OrchestratorExecutorRow,
   type OrchestratorTaskRow,
 } from "@/lib/engine/orchestrator";
+import { runIndependentVerification } from "@/lib/engine/verifier";
 
 describe("DAG Orchestrator — Dependency Unlocking, Backup Executor Selection & Safe Dispatch", () => {
   const executors: OrchestratorExecutorRow[] = [
@@ -39,6 +40,16 @@ describe("DAG Orchestrator — Dependency Unlocking, Backup Executor Selection &
       health_status: "HEALTHY",
       bound_capability_slugs: ["docs.extract_entities@1.4.0"],
     },
+    {
+      executor_id: "exec-unbound",
+      name: "Unbound Empty-Cap Agent",
+      executor_type: "AI_AGENT",
+      transport_mode: "MANAGED_SANDBOX",
+      endpoint_url: null,
+      trust_status: "VERIFIED",
+      health_status: "HEALTHY",
+      bound_capability_slugs: [],
+    },
   ];
 
   it("unlocks fan-out branches and blocks fan-in joins until ALL upstream tasks are COMPLETED (INV-001)", () => {
@@ -49,7 +60,6 @@ describe("DAG Orchestrator — Dependency Unlocking, Backup Executor Selection &
       { upstream_task_id: "t2b", downstream_task_id: "t3" },
     ];
 
-    // Initially only root t1 unlocks
     expect(
       computeUnlockedTaskIds(
         [
@@ -62,7 +72,6 @@ describe("DAG Orchestrator — Dependency Unlocking, Backup Executor Selection &
       )
     ).toEqual(["t1"]);
 
-    // After t1 completes, both parallel branches t2a and t2b unlock while t3 stays locked
     expect(
       computeUnlockedTaskIds(
         [
@@ -75,7 +84,6 @@ describe("DAG Orchestrator — Dependency Unlocking, Backup Executor Selection &
       )
     ).toEqual(["t2a", "t2b"]);
 
-    // When t2a completes but t2b failed, t3 MUST stay blocked while t1 and t2a stay preserved
     expect(
       computeUnlockedTaskIds(
         [
@@ -88,7 +96,6 @@ describe("DAG Orchestrator — Dependency Unlocking, Backup Executor Selection &
       )
     ).toEqual([]);
 
-    // Once t2b recovers and completes, t3 unlocks cleanly
     expect(
       computeUnlockedTaskIds(
         [
@@ -102,7 +109,7 @@ describe("DAG Orchestrator — Dependency Unlocking, Backup Executor Selection &
     ).toEqual(["t3"]);
   });
 
-  it("selects healthy verified backup executor when primary executor fails (reassignment)", () => {
+  it("selects healthy verified backup executor and rejects revoked or empty-capability wildcard workers", () => {
     const primary = selectCompatibleExecutor({
       executors,
       executorType: "AI_AGENT",
@@ -118,16 +125,17 @@ describe("DAG Orchestrator — Dependency Unlocking, Backup Executor Selection &
     });
     expect(backup?.executor_id).toBe("exec-ai-2");
 
-    // Never selects REVOKED executor even if both healthy ones are excluded
-    const none = selectCompatibleExecutor({
-      executors: [executors[2]],
-      executorType: "AI_AGENT",
-      capabilitySlug: "docs.extract_entities@1.4.0",
-    });
-    expect(none).toBeNull();
+    // Never selects REVOKED executor or empty bound_capability_slugs wildcard
+    expect(
+      selectCompatibleExecutor({
+        executors: [executors[2], executors[3]],
+        executorType: "AI_AGENT",
+        capabilitySlug: "docs.extract_entities@1.4.0",
+      })
+    ).toBeNull();
   });
 
-  it("blocks private/SSRF webhook targets during adapter dispatch and propagates upstream context cleanly", async () => {
+  it("blocks private/SSRF webhook targets, fails closed when no verified executor exists, and passes independent verification with real fields", async () => {
     const task: OrchestratorTaskRow = {
       task_id: "t4",
       workflow_id: "wf1",
@@ -169,10 +177,31 @@ describe("DAG Orchestrator — Dependency Unlocking, Backup Executor Selection &
     expect(blocked.ok).toBe(false);
     expect(blocked.errorCode).toBe("SSRF_BLOCKED_ENDPOINT");
 
-    // Managed runner propagates real upstream context and locks one-time idempotency guard
-    const ok = await dispatchTaskToAdapter({
+    // Null executor MUST fail closed (never silently fabricate success)
+    const missingExec = await dispatchTaskToAdapter({
       task,
       executor: null,
+      workflowName: "Onboarding",
+      workflowObjective: "Onboard client",
+      upstreamOutputs: { extract_dossier: { entity_name: "Acme" } },
+      outboundIdempotencyKey: "abcdef1234567890abcdef1234567890",
+    });
+    expect(missingExec.ok).toBe(false);
+    expect(missingExec.errorCode).toBe("NO_VERIFIED_EXECUTOR");
+
+    // Verified MANAGED_SANDBOX worker produces structured substantive fields that pass Gate 1
+    const ok = await dispatchTaskToAdapter({
+      task,
+      executor: {
+        executor_id: "svc-verified",
+        name: "Verified Billing Sandbox",
+        executor_type: "APP_SERVICE",
+        transport_mode: "MANAGED_SANDBOX",
+        endpoint_url: null,
+        trust_status: "VERIFIED",
+        health_status: "HEALTHY",
+        bound_capability_slugs: ["billing.provision@2.1.0"],
+      },
       workflowName: "Onboarding",
       workflowObjective: "Onboard client",
       upstreamOutputs: { extract_dossier: { entity_name: "Acme" } },
@@ -181,5 +210,22 @@ describe("DAG Orchestrator — Dependency Unlocking, Backup Executor Selection &
     expect(ok.ok).toBe(true);
     expect(ok.output?.upstream_steps_consumed).toEqual(["extract_dossier"]);
     expect(ok.output?.side_effect_guard).toBe("ONE_TIME_IDEMPOTENCY_LOCKED");
+
+    const ver = runIndependentVerification({
+      output: ok.output,
+      requirements: { requiredFields: ["transfer_reference", "account_id"] },
+    });
+    expect(ver.allAutomatedGatesPassed).toBe(true);
+
+    // Runner metadata + confidence-only payloads MUST be rejected (REQ-AI-005)
+    const fakeSelfReport = runIndependentVerification({
+      output: {
+        ai_confidence: 0.99,
+        status: "done",
+        dispatched_to: "Webhook",
+        completed_at: "2026-11-29T00:00:00Z",
+      },
+    });
+    expect(fakeSelfReport.allAutomatedGatesPassed).toBe(false);
   });
 });
