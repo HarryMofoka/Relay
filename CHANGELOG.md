@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added — Full-Screen `/approvals` Decision Workspace (`2026-11-29`)
+- Implemented edge-to-edge full-screen `/approvals` (`src/app/(app)/approvals/page.tsx`) with split queue/review layout, parent workflow deep links, downstream side-effect impact summary, deadline display, visually separated Approve & Reject actions, mandatory rationale validation on reject, and strict offline disablement (`DEC-015`).
+
 ### Added — Full-Screen `/workflows/[id]` Execution Console & Recovery Inspector (`2026-11-29`)
 - Implemented edge-to-edge full-screen `/workflows/[id]` (`src/app/(app)/workflows/[id]/page.tsx`) featuring desktop Flow Graph stage columns and mobile-first Stage List toggle, live downstream impact highlighting (`computeDownstreamImpact` preserving completed upstream work per `INV-005`), 4-tab Task Inspector drawer (Overview, Outputs, Quality Checks, Attempts & Recovery), live Resilience Drill failure simulator, and operator recovery controls with mandatory one-time action confirmation (`INV-009`).
 
