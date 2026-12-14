@@ -27,6 +27,7 @@ const PrepareTxSchema = z.object({
     "authorize_executor",
     "set_executor_active",
     "set_workflow_status",
+    "record_execution",
   ]),
   ownerPubkey: z.string().trim().min(32).max(48),
   executorId: z.string().uuid().optional(),
