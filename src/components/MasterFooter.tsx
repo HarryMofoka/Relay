@@ -201,12 +201,12 @@ export function MasterFooter() {
                     </a>
                   </li>
                   <li>
-                    <a className="hover:text-white transition-colors" href="#faq">
+                    <a className="hover:text-white transition-colors" href="/terms">
                       Terms of Service
                     </a>
                   </li>
                   <li>
-                    <a className="hover:text-white transition-colors" href="#faq">
+                    <a className="hover:text-white transition-colors" href="/privacy">
                       Privacy Policy
                     </a>
                   </li>
