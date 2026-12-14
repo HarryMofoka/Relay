@@ -82,7 +82,7 @@ export async function POST(
       .single(),
     supabase
       .from("tasks")
-      .select("task_id, status, version")
+      .select("task_id, status, version, last_output")
       .eq("workspace_id", workspaceId)
       .eq("task_id", approval.task_id)
       .single(),
@@ -153,15 +153,27 @@ export async function POST(
   let finalWorkflowStatus = wfRes.data.status;
 
   if (parsed.data.decision === "APPROVED") {
-    const { error: taskUpdErr } = await supabase
-      .from("tasks")
-      .update({
-        status: "COMPLETED",
-        last_output: {
+    // Preserve automated step output for downstream upstreamOutputs while attaching Gate 6 approval metadata.
+    const existingOutput =
+      taskRes.data.last_output && typeof taskRes.data.last_output === "object"
+        ? (taskRes.data.last_output as Record<string, unknown>)
+        : {};
+    const mergedOutput = JSON.parse(
+      JSON.stringify({
+        ...existingOutput,
+        _approval: {
           approved_by: user.id,
           rationale: parsed.data.rationale ?? "Approved",
           decided_at: decidedAt,
         },
+      })
+    ) as import("@/lib/supabase/database.types").Json;
+
+    const { error: taskUpdErr } = await supabase
+      .from("tasks")
+      .update({
+        status: "COMPLETED",
+        last_output: mergedOutput,
         version: taskRes.data.version + 1,
         updated_at: decidedAt,
       })
