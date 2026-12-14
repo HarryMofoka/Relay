@@ -268,3 +268,56 @@ export async function PATCH(
 
   return apiJson({ integration_id: parsed.data.integrationId, status: "DISCONNECTED" });
 }
+
+const DeleteIntegrationSchema = z.object({
+  integrationId: z.string().uuid(),
+  forceConfirm: z.boolean().default(false),
+});
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ workspaceId: string }> }
+) {
+  const { workspaceId } = await context.params;
+  const { supabase, user, workspaces } = await getAuthenticatedSession();
+  if (!user) return apiError(401, "AUTH_REQUIRED", "Authentication required.");
+  const membership = workspaces.find((w) => w.workspace_id === workspaceId);
+  if (!membership) return apiError(404, "WORKSPACE_NOT_FOUND", "Workspace not found.");
+  if (!["OWNER", "ADMIN"].includes(membership.role)) {
+    return apiError(403, "FORBIDDEN", "Only workspace admins can delete integrations.");
+  }
+
+  const raw = await request.json().catch(() => null);
+  const parsed = DeleteIntegrationSchema.safeParse(raw);
+  if (!parsed.success) {
+    return apiError(422, "VALIDATION_ERROR", "Valid integrationId is required.");
+  }
+
+  const { count: activeCount } = await supabase
+    .from("workflows")
+    .select("*", { count: "exact", head: true })
+    .eq("workspace_id", workspaceId)
+    .in("status", ["ACTIVE", "RECOVERING"]);
+
+  if ((activeCount ?? 0) > 0 && !parsed.data.forceConfirm) {
+    return apiError(
+      409,
+      "ACTIVE_WORKFLOWS_DEPENDENT",
+      `${activeCount} active workflow(s) are running in this workspace. Confirm deletion to proceed.`
+    );
+  }
+
+  await supabase.rpc("revoke_integration_credentials", {
+    p_workspace_id: workspaceId,
+    p_integration_id: parsed.data.integrationId,
+  });
+
+  const { error } = await supabase
+    .from("integrations")
+    .delete()
+    .eq("workspace_id", workspaceId)
+    .eq("integration_id", parsed.data.integrationId);
+
+  if (error) return apiError(500, "DELETE_FAILED", "Could not delete integration.");
+  return apiJson({ deleted: true, integration_id: parsed.data.integrationId });
+}
